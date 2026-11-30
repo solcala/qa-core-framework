@@ -28,7 +28,7 @@ jobs:
       HUSKY: '0'
       HOME: /root
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # Full history so commitlint can read the PR's commits.
           fetch-depth: 0
@@ -68,7 +68,7 @@ jobs:
         run: npm run test:examples
 
       - name: Upload test report
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
           name: playwright-report
