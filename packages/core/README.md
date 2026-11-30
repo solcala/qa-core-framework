@@ -40,6 +40,18 @@ export default defineQaConfig({
   `playwright/.auth/<role>.json` (relative to the working directory), then makes each project reuse it. It handles
   one role per call: for several roles, call it once per group of projects and combine the results.
 
+The setup test logs in and saves the session; `withAuth` only wires it up. `tests/admin.setup.ts`:
+
+```ts
+import { authStatePath, test } from '@solcala/qa-core';
+
+test('log in as admin', async ({ page }) => {
+  await page.goto('/login');
+  // …fill in the login form…
+  await page.context().storageState({ path: authStatePath('admin') });
+});
+```
+
 ## Logging
 
 ```ts

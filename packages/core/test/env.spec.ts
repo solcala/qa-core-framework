@@ -45,6 +45,17 @@ test.describe('defineEnv', { tag: '@core' }, () => {
     });
   });
 
+  test('QA_ENV in a .env file never selects the environment', () => {
+    const dir = envDir({ '.env': 'QA_ENV=staging\nNAME=base\n', '.env.staging': 'NAME=staging\n' });
+    const source: Record<string, string | undefined> = {};
+
+    defineEnv({ NAME: env.string() }, { dir, source });
+    const second = defineEnv({ NAME: env.string() }, { dir, source });
+
+    expect(second.NAME).toBe('base');
+    expect(source.QA_ENV).toBeUndefined();
+  });
+
   test('env.url() accepts http(s) only', () => {
     const load = (value: string) => defineEnv({ URL: env.url() }, { dir: envDir({}), source: { URL: value } });
 
@@ -108,5 +119,8 @@ test.describe('defineEnv', { tag: '@core' }, () => {
   test('env.bool() rejects other words, and env.int() parses whole numbers', () => {
     expect(() => defineEnv({ FLAG: env.bool() }, { dir: envDir({}), source: { FLAG: 'maybe' } })).toThrow(EnvError);
     expect(defineEnv({ N: env.int() }, { dir: envDir({}), source: { N: '-3' } }).N).toBe(-3);
+    expect(() => defineEnv({ N: env.int() }, { dir: envDir({}), source: { N: '9007199254740993' } })).toThrow(
+      /too large/,
+    );
   });
 });

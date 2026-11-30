@@ -94,6 +94,15 @@ test.describe('withAuth', { tag: '@core' }, () => {
 
     expect(projects[0]).toEqual({ name: 'setup:user', testMatch: /login\.setup\.ts/ });
     expect(projects[1]?.dependencies).toEqual(['setup:user']);
+    expect(projects[1]?.testIgnore).toEqual([/login\.setup\.ts/]);
+  });
+
+  test('keeps existing testIgnore entries and adds the setup file', () => {
+    const [, project] = withAuth([{ ...qaProjects.chromium, testIgnore: '**/visual/**' }], {
+      setupMatch: 'login.spec.ts',
+    });
+
+    expect(project?.testIgnore).toEqual(['**/visual/**', 'login.spec.ts']);
   });
 
   test('defaults to the user role', () => {

@@ -23,14 +23,22 @@ export interface WithAuthOptions {
 export function withAuth(projects: Project[], options: WithAuthOptions = {}): Project[] {
   const role = options.role ?? 'user';
   const setupName = `setup:${role}`;
-  const setup: Project = { name: setupName, testMatch: options.setupMatch ?? `${role}.setup.ts` };
+  const setupMatch = options.setupMatch ?? `${role}.setup.ts`;
+  const setup: Project = { name: setupName, testMatch: setupMatch };
 
   return [
     setup,
     ...projects.map((project) => ({
       ...project,
       dependencies: [...new Set([...(project.dependencies ?? []), setupName])],
+      // Setup files run once in the setup project, never again in each browser project.
+      testIgnore: [...toArray(project.testIgnore), setupMatch],
       use: { ...project.use, storageState: authStatePath(role) },
     })),
   ];
+}
+
+function toArray<T>(value: T | T[] | undefined): T[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
 }

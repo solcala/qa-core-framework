@@ -19,7 +19,8 @@ export const env = {
     z
       .string()
       .regex(/^-?\d+$/, 'Expected a whole number')
-      .transform((value) => Number(value)),
+      .transform((value) => Number(value))
+      .refine((value) => Number.isSafeInteger(value), 'Number is too large to read exactly'),
 };
 
 /** Options for `defineEnv`. */
@@ -53,7 +54,8 @@ export function defineEnv<Shape extends z.ZodRawShape>(
 
   const fromFiles = { ...readEnvFile(resolve(dir, '.env')), ...readEnvFile(resolve(dir, `.env.${qaEnv}`)) };
   for (const [key, value] of Object.entries(fromFiles)) {
-    if (clean(source[key]) === undefined) source[key] = value;
+    // QA_ENV picks the files, so it only ever comes from the real environment.
+    if (key !== 'QA_ENV' && clean(source[key]) === undefined) source[key] = value;
   }
 
   const values: Record<string, string | undefined> = {};
