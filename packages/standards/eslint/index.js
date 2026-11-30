@@ -54,11 +54,14 @@ const PAGE_SYNTAX_BANS = [
 
 const CROSS_PROJECT_MESSAGE = 'Projects never import from each other. Move shared code into the framework.';
 
-/** `import()`/`require()` of another example project. */
+/**
+ * `import()`/`require()` of another example project (`…/examples/…` or `@examples/…`).
+ * Telling same-project paths apart needs the importing file's location: planned with the first example (PR5).
+ */
 const CROSS_PROJECT_SYNTAX_BANS = [
-  { selector: 'ImportExpression[source.value=/(^|\\/)examples\\//]', message: CROSS_PROJECT_MESSAGE },
+  { selector: 'ImportExpression[source.value=/(^|\\/|@)examples\\//]', message: CROSS_PROJECT_MESSAGE },
   {
-    selector: "CallExpression[callee.name='require'][arguments.0.value=/(^|\\/)examples\\//]",
+    selector: "CallExpression[callee.name='require'][arguments.0.value=/(^|\\/|@)examples\\//]",
     message: CROSS_PROJECT_MESSAGE,
   },
 ];

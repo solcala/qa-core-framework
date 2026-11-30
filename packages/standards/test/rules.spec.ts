@@ -106,15 +106,14 @@ test.describe('qaCore guardrails', { tag: '@standards' }, () => {
     const findings = await lint(
       `export const a = () => import('../../examples/todomvc/pages/TodoPage.js');\n` +
         `export const b = require('../../examples/todomvc/pages/TodoPage.js');\n` +
+        `export const d = () => import('@examples/todomvc/pages/TodoPage.js');\n` +
         `export const c = () => import('./pages/TodoPage.js');\n`,
       'src/sample.js',
     );
 
     const syntax = findings.filter((finding) => finding.rule === 'no-restricted-syntax');
-    expect(syntax).toEqual([
-      { rule: 'no-restricted-syntax', message: expect.stringContaining('never import from each other') },
-      { rule: 'no-restricted-syntax', message: expect.stringContaining('never import from each other') },
-    ]);
+    expect(syntax).toHaveLength(3);
+    expect(syntax.every((finding) => finding.message.includes('never import from each other'))).toBe(true);
   });
 
   for (const { name, message } of RESTRICTED_IMPORTS) {
