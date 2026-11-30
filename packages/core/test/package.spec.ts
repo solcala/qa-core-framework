@@ -11,10 +11,16 @@ test.describe('published package', { tag: '@core' }, () => {
         'defineQaConfig',
         'qaProjects',
         'withAuth',
+        'authStatePath',
         'defineEnv',
+        'env',
+        'EnvError',
+        'z',
         'createLogger',
       ]),
     );
     expect(import.meta.resolve('@solcala/qa-core')).toMatch(/packages\/core\/dist\/index\.js$/);
+    expect(core.test).toBe(test);
+    expect(core.expect).toBe(expect);
   });
 });

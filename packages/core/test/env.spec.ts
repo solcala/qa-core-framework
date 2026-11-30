@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { defineEnv, env, EnvError } from '../src/index.js';
+import { defineEnv, env, EnvError, z } from '../src/index.js';
 import { withEnv } from './helpers.js';
 
 /** A temp folder with the given `.env*` files. */
@@ -77,6 +77,31 @@ test.describe('defineEnv', { tag: '@core' }, () => {
     expect(source.USER_NAME).toBe('from-env');
   });
 
+  test('a blank QA_ENV selects local and files fill blank values in an injected source', () => {
+    const dir = envDir({
+      '.env': 'NAME=base\n',
+      '.env.local': 'NAME=local\nQA_ENV=staging\n',
+      '.env.staging': 'NAME=staging\n',
+    });
+    const source = { QA_ENV: '  ', NAME: ' ' };
+
+    withEnv({ QA_ENV: 'staging', NAME: 'real' }, () => {
+      expect(defineEnv({ NAME: env.string() }, { dir, source })).toEqual({ NAME: 'local' });
+      expect(source).toEqual({ QA_ENV: '  ', NAME: 'local' });
+      expect(process.env.NAME).toBe('real');
+    });
+  });
+
+  test('accepts custom schemas and returns only variables declared in the shape', () => {
+    const dir = envDir({ '.env': 'TARGET=preview\nEXTRA=from-file\n' });
+    const source: Record<string, string | undefined> = {};
+    const shape = { TARGET: z.enum(['preview', 'production']) };
+
+    expect(defineEnv(shape, { dir, source })).toEqual({ TARGET: 'preview' });
+    expect(source.EXTRA).toBe('from-file');
+    expect(() => defineEnv(shape, { dir, source: { TARGET: 'unknown' } })).toThrow(/TARGET:/);
+  });
+
   test('throws one error listing every missing or invalid variable', () => {
     const source = { BASE_URL: 'not a url', RETRIES: 'two' };
 
@@ -122,5 +147,18 @@ test.describe('defineEnv', { tag: '@core' }, () => {
     expect(() => defineEnv({ N: env.int() }, { dir: envDir({}), source: { N: '9007199254740993' } })).toThrow(
       /too large/,
     );
+  });
+
+  test('env.int() accepts exact integer boundaries and rejects unsafe values or alternate notation', () => {
+    const dir = envDir({});
+    const load = (raw: string) => defineEnv({ N: env.int() }, { dir, source: { N: raw } }).N;
+
+    expect(load('0')).toBe(0);
+    expect(load(String(Number.MAX_SAFE_INTEGER))).toBe(Number.MAX_SAFE_INTEGER);
+    expect(load(String(Number.MIN_SAFE_INTEGER))).toBe(Number.MIN_SAFE_INTEGER);
+    expect(() => load(String(Number.MIN_SAFE_INTEGER - 1))).toThrow(/too large/);
+    for (const raw of ['2.0', '1e3', '0x10']) {
+      expect(() => load(raw), raw).toThrow(/whole number/);
+    }
   });
 });

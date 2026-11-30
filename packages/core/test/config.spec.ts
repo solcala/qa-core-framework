@@ -39,6 +39,47 @@ test.describe('defineQaConfig', { tag: '@core' }, () => {
     expect(defineQaConfig({ ci: true })).toMatchObject({ retries: 2, forbidOnly: true });
   });
 
+  test('explicit CI and runner options override the environment-derived defaults', () => {
+    withEnv({ CI: 'true', QA_WORKERS: '   ' }, () => {
+      expect(defineQaConfig({ ci: false, workers: 3 })).toMatchObject({
+        forbidOnly: false,
+        retries: 0,
+        workers: 3,
+      });
+      expect(defineQaConfig({ retries: 1, forbidOnly: false })).toMatchObject({ retries: 1, forbidOnly: false });
+    });
+  });
+
+  test('uses the shared timeouts and artifact settings by default', () => {
+    const config = withEnv({ QA_WORKERS: undefined }, () => defineQaConfig());
+
+    expect(config).toMatchObject({
+      timeout: 60_000,
+      expect: { timeout: 10_000 },
+      use: {
+        trace: 'on-first-retry',
+        screenshot: 'only-on-failure',
+        video: 'retain-on-failure',
+        actionTimeout: 15_000,
+        navigationTimeout: 30_000,
+      },
+    });
+    expect(config.use).not.toHaveProperty('baseURL');
+  });
+
+  test('explicit use.baseURL and expect.timeout take precedence', () => {
+    const config = withEnv({ QA_WORKERS: undefined }, () =>
+      defineQaConfig({
+        baseURL: 'https://shortcut.test',
+        use: { baseURL: 'https://override.test' },
+        expect: { timeout: 2_000 },
+      }),
+    );
+
+    expect(config.use?.baseURL).toBe('https://override.test');
+    expect(config.expect?.timeout).toBe(2_000);
+  });
+
   test('merges `use` and `expect` with the defaults instead of replacing them', () => {
     const config = defineQaConfig({
       baseURL: 'https://app.test',
@@ -68,6 +109,24 @@ test.describe('defineQaConfig', { tag: '@core' }, () => {
 
     for (const bad of ['lots', '0', '1e1', '0x4', '4.0', '0%', '150%']) {
       expect(() => withEnv({ QA_WORKERS: bad }, () => defineQaConfig()), bad).toThrow(/QA_WORKERS/);
+    }
+  });
+
+  test('QA_WORKERS accepts the inclusive limits and trims surrounding whitespace', () => {
+    expect(withEnv({ QA_WORKERS: ' 1 ' }, () => defineQaConfig().workers)).toBe(1);
+    expect(withEnv({ QA_WORKERS: ' 1% ' }, () => defineQaConfig().workers)).toBe('1%');
+    expect(withEnv({ QA_WORKERS: '100%' }, () => defineQaConfig().workers)).toBe('100%');
+    expect(() => withEnv({ QA_WORKERS: '101%' }, () => defineQaConfig({ workers: 2 }))).toThrow(/QA_WORKERS/);
+  });
+});
+
+test.describe('qaProjects', { tag: '@core' }, () => {
+  test('each project uses the browser named by its key', () => {
+    for (const browser of ['chromium', 'firefox', 'webkit'] as const) {
+      expect(qaProjects[browser]).toMatchObject({
+        name: browser,
+        use: { defaultBrowserType: browser },
+      });
     }
   });
 });
@@ -108,5 +167,32 @@ test.describe('withAuth', { tag: '@core' }, () => {
   test('defaults to the user role', () => {
     expect(authStatePath()).toBe('playwright/.auth/user.json');
     expect(withAuth([qaProjects.chromium])[0]).toEqual({ name: 'setup:user', testMatch: 'user.setup.ts' });
+  });
+
+  test('separate role groups use their own sessions without changing the input project', () => {
+    const project = {
+      ...qaProjects.chromium,
+      dependencies: ['db-seed'],
+      testIgnore: [/visual/, '**/legacy/**'],
+      use: { ...qaProjects.chromium.use, storageState: 'existing.json' },
+    };
+
+    const [, admin] = withAuth([project], { role: 'admin' });
+    const [, auditor] = withAuth([project], { role: 'auditor' });
+
+    expect(admin).toMatchObject({
+      dependencies: ['db-seed', 'setup:admin'],
+      testIgnore: [/visual/, '**/legacy/**', 'admin.setup.ts'],
+      use: { storageState: 'playwright/.auth/admin.json', defaultBrowserType: 'chromium' },
+    });
+    expect(auditor).toMatchObject({
+      dependencies: ['db-seed', 'setup:auditor'],
+      testIgnore: [/visual/, '**/legacy/**', 'auditor.setup.ts'],
+      use: { storageState: 'playwright/.auth/auditor.json' },
+    });
+    expect(authStatePath('auditor')).toBe('playwright/.auth/auditor.json');
+    expect(project.dependencies).toEqual(['db-seed']);
+    expect(project.testIgnore).toEqual([/visual/, '**/legacy/**']);
+    expect(project.use.storageState).toBe('existing.json');
   });
 });
