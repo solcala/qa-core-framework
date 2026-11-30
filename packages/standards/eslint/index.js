@@ -43,9 +43,29 @@ function dynamicLoadBans(entries) {
   ]);
 }
 
+/** Dynamic loads in page objects: assertions can't come in through `import()`/`require()` or `test.expect`. */
+const PAGE_SYNTAX_BANS = [
+  ...[CORE, '@playwright/test'].flatMap((name) => [
+    { selector: `ImportExpression[source.value='${name}']`, message: PAGES_MESSAGE },
+    { selector: `CallExpression[callee.name='require'][arguments.0.value='${name}']`, message: PAGES_MESSAGE },
+  ]),
+  { selector: "MemberExpression[object.name='test'][property.name='expect']", message: PAGES_MESSAGE },
+];
+
+const CROSS_PROJECT_MESSAGE = 'Projects never import from each other. Move shared code into the framework.';
+
+/** `import()`/`require()` of another example project. */
+const CROSS_PROJECT_SYNTAX_BANS = [
+  { selector: 'ImportExpression[source.value=/(^|\\/)examples\\//]', message: CROSS_PROJECT_MESSAGE },
+  {
+    selector: "CallExpression[callee.name='require'][arguments.0.value=/(^|\\/)examples\\//]",
+    message: CROSS_PROJECT_MESSAGE,
+  },
+];
+
 const NO_CROSS_PROJECT = {
   group: ['**/examples/**', '@examples/*'],
-  message: 'Projects never import from each other. Move shared code into the framework.',
+  message: CROSS_PROJECT_MESSAGE,
 };
 
 const TEST_FILES = ['**/tests/**', '**/test/**', '**/*.spec.ts', '**/*.setup.ts'];
@@ -60,6 +80,7 @@ export function qaCore(options = {}) {
 
   const paths = RESTRICTED_IMPORTS.filter((entry) => !allow.includes(entry.name));
   const restrictFetch = !allow.includes('fetch');
+  const syntaxBans = [...dynamicLoadBans(paths), ...CROSS_PROJECT_SYNTAX_BANS];
 
   return defineConfig(
     {
@@ -92,7 +113,7 @@ export function qaCore(options = {}) {
     {
       rules: {
         'no-restricted-imports': ['error', { paths, patterns: [NO_CROSS_PROJECT] }],
-        'no-restricted-syntax': ['error', ...dynamicLoadBans(paths)],
+        'no-restricted-syntax': ['error', ...syntaxBans],
         'no-restricted-globals': restrictFetch
           ? ['error', { name: 'fetch', message: `Use the \`api\` fixture (ApiClient) from '${CORE}' instead.` }]
           : 'off',
@@ -105,6 +126,7 @@ export function qaCore(options = {}) {
           'error',
           { paths: [...paths, ...NO_ASSERTIONS_IN_PAGES], patterns: [NO_CROSS_PROJECT] },
         ],
+        'no-restricted-syntax': ['error', ...syntaxBans, ...PAGE_SYNTAX_BANS],
       },
     },
     {

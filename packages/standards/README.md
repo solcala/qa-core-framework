@@ -13,12 +13,15 @@ stays in an environment variable):
 ```
 
 - **Locally:** `gh auth refresh -s read:packages`, then `export NODE_AUTH_TOKEN=$(gh auth token)`.
-- **In CI:** set `NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}` on the install step, and give the project's repo
-  read access in the package's settings (Package settings → Manage Actions access).
+- **In CI:** give the workflow `permissions: { contents: read, packages: read }`, set
+  `NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}` on the install step, and give the project's repo read access in
+  the package's settings (Package settings → Manage Actions access).
 
 ```sh
 npm install --save-dev --save-exact @solcala/qa-core-standards
 ```
+
+It brings the Node types (`@types/node`) that the tsconfig preset uses.
 
 The commit hooks also need `npm install --save-dev husky lint-staged @commitlint/cli` (the presets only hold the
 rules).

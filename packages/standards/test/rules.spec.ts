@@ -83,6 +83,40 @@ test.describe('qaCore guardrails', { tag: '@standards' }, () => {
     }
   });
 
+  test('blocks assertions in page objects through test.expect and dynamic loads, even when allowed', async () => {
+    const options = { allow: ['@playwright/test'] };
+    for (const code of [
+      `import { test } from '@playwright/test';\nexport const check = () => test.expect(1).toBe(1);\n`,
+      `export const load = () => import('@playwright/test');\n`,
+      `export const load = () => import('@solcala/qa-core');\n`,
+    ]) {
+      const findings = await lint(code, 'pages/LoginPage.js', options);
+
+      expect(findings, code).toContainEqual({
+        rule: 'no-restricted-syntax',
+        message: expect.stringContaining('Page objects hold locators'),
+      });
+    }
+
+    const step = `import { test } from '@solcala/qa-core';\nexport const open = () => test.step('open', () => {});\n`;
+    expect(await lint(step, 'pages/LoginPage.js')).toEqual([]);
+  });
+
+  test('blocks import() and require() of another example project', async () => {
+    const findings = await lint(
+      `export const a = () => import('../../examples/todomvc/pages/TodoPage.js');\n` +
+        `export const b = require('../../examples/todomvc/pages/TodoPage.js');\n` +
+        `export const c = () => import('./pages/TodoPage.js');\n`,
+      'src/sample.js',
+    );
+
+    const syntax = findings.filter((finding) => finding.rule === 'no-restricted-syntax');
+    expect(syntax).toEqual([
+      { rule: 'no-restricted-syntax', message: expect.stringContaining('never import from each other') },
+      { rule: 'no-restricted-syntax', message: expect.stringContaining('never import from each other') },
+    ]);
+  });
+
   for (const { name, message } of RESTRICTED_IMPORTS) {
     test(`blocks loading ${name} with import() or require()`, async () => {
       const findings = await lint(

@@ -30,7 +30,7 @@
     "templates"
   ],
   "engines": {
-    "node": ">=22"
+    "node": "^22.13.0 || >=24"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
@@ -38,6 +38,7 @@
   "dependencies": {
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
+    "@types/node": "26.6.11",
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-playwright": "2.12.2",
     "globals": "17.14.0",

@@ -16,7 +16,8 @@ You are **read-only**: never edit, stage, commit, push or install anything. Bash
 
 ## 1. Gather context
 
-1. `git fetch -q origin` (if it fails, say so and continue).
+1. `git fetch -q origin`. If it fails, say so, continue, and report freshness as **unknown** (the local
+   `origin/main` may be stale).
 2. Branch and freshness: `git branch --show-current`, then `git rev-list --count HEAD..origin/main`.
    If the count is above 0, the branch is **behind main**, which is Blocking (it must be rebased).
 3. Changes: `git diff --stat origin/main...HEAD` and `git diff origin/main...HEAD`. Also check `git status --short`
@@ -75,7 +76,7 @@ Reply with exactly this structure. Keep it concise; a long list of nits is not u
 ```markdown
 ## Code review: <branch> vs main
 **Verdict:** ✅ Ready for PR | ⚠️ Ready after fixes | ❌ Blocked
-**Freshness:** up to date with main | N commits behind main
+**Freshness:** up to date with main | N commits behind main | unknown (fetch failed)
 **Typecheck:** pass | fail | not run · **ESLint:** pass | fail | not run · **Prettier:** pass | fail | not run ·
 **Markdown lint:** pass | fail | not run · **Unit tests:** pass | fail | not run
 **Scope:** <one line: what the PR does, and whether it's focused>
