@@ -1,0 +1,48 @@
+{
+  "name": "@solcala/qa-core-standards",
+  "version": "0.0.0",
+  "description": "Shared lint, TypeScript, Prettier, markdownlint and commitlint presets, plus project templates, for qa-core-framework projects",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/solcala/qa-core-framework.git",
+    "directory": "packages/standards"
+  },
+  "exports": {
+    "./eslint": {
+      "types": "./eslint/index.d.ts",
+      "default": "./eslint/index.js"
+    },
+    "./tsconfig": "./tsconfig/base.json",
+    "./prettier": "./prettier/index.json",
+    "./markdownlint": "./markdownlint/index.jsonc",
+    "./commitlint": "./commitlint/index.js",
+    "./templates/*": "./templates/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "eslint",
+    "tsconfig",
+    "prettier",
+    "markdownlint",
+    "commitlint",
+    "templates"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "dependencies": {
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "10.0.1",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-playwright": "2.12.2",
+    "globals": "17.14.0",
+    "typescript-eslint": "8.74.0"
+  },
+  "peerDependencies": {
+    "eslint": "^10.0.0",
+    "prettier": "^3.0.0",
+    "typescript": ">=6.0.0 <6.1.0"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "qa-core-framework",
+  "private": true,
+  "description": "Shared, AI-driven Playwright + TypeScript QA automation framework used across projects",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --max-warnings=0",
+    "lint:md": "markdownlint-cli2",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "playwright test",
+    "test:examples": "npm run test --workspaces --if-present",
+    "check:playwright-image": "node scripts/check-playwright-image.mjs",
+    "changeset": "changeset",
+    "prepare": "husky"
+  },
+  "prettier": "@solcala/qa-core-standards/prettier",
+  "lint-staged": {
+    "*.{ts,js,mjs,cjs}": [
+      "eslint --fix --max-warnings=0",
+      "prettier --write"
+    ],
+    "*.{json,jsonc,yml,yaml}": [
+      "prettier --write"
+    ],
+    "*.md": [
+      "markdownlint-cli2"
+    ]
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.1.0",
+    "@commitlint/cli": "21.3.0",
+    "@playwright/test": "1.65.1",
+    "@solcala/qa-core-standards": "*",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.3",
+    "markdownlint-cli2": "0.24.2",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3"
+  }
+}

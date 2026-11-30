@@ -1,0 +1,27 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Playwright output
+playwright-report/
+test-results/
+blob-report/
+playwright/.auth/
+playwright/.cache/
+.playwright-mcp/
+
+# Secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Personal planning notes and local Claude settings
+PROJECT_PLAN.md
+TEST_STRATEGY.md
+LEARNING_BACKLOG.md
+.claude/settings.local.json
+.claude/worktrees/
+
+# OS / editor
+.DS_Store

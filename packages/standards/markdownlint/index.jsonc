@@ -1,0 +1,8 @@
+// Shared markdownlint rules for qa-core-framework projects.
+{
+  "default": true,
+  // 120 matches the code width; long tables and code samples are fine.
+  "MD013": { "line_length": 120, "tables": false, "code_blocks": false },
+  // Allow the same heading text under different parents (e.g. "Blocking" in report templates).
+  "MD024": { "siblings_only": true }
+}
