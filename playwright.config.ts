@@ -4,5 +4,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // `fixtures/` holds placeholder files that the lint specs point at; they aren't tests.
+  testIgnore: '**/fixtures/**',
   projects: [{ name: 'standards', testDir: 'packages/standards/test' }],
 });

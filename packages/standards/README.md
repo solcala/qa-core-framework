@@ -60,8 +60,10 @@ export { default } from '@solcala/qa-core-standards/commitlint';
 | `@playwright/test` | `test` and `expect` from `@solcala/qa-core` |
 | `@faker-js/faker` | the `faker` fixture or `defineBuilder` |
 | `axios`, `node-fetch`, global `fetch` | the `api` fixture |
-| `expect` inside `pages/` | assertions belong in specs |
+| `expect` (or the default / namespace import) inside `pages/` | assertions belong in specs |
 | imports between example projects | move shared code into the framework |
+
+The library bans also cover `import('…')` and `require('…')`.
 
 To make an exception, pass `allow` and say why:
 

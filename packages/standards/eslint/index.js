@@ -22,12 +22,26 @@ export const RESTRICTED_IMPORTS = [
 
 const PAGES_MESSAGE = 'Page objects hold locators and actions only. Put assertions in specs.';
 
-/** Applies even when a project allows `@playwright/test`. */
+/**
+ * Applies even when a project allows `@playwright/test`. `default` is listed too: Playwright's default export is
+ * `test`, which carries `test.expect`. Namespace imports (`import * as`) are reported by the same entries.
+ */
 const NO_ASSERTIONS_IN_PAGES = [CORE, '@playwright/test'].map((name) => ({
   name,
-  importNames: ['expect'],
+  importNames: ['expect', 'default'],
   message: PAGES_MESSAGE,
 }));
+
+/**
+ * `no-restricted-imports` only sees `import … from`, so `import('x')` and `require('x')` are caught here.
+ * @param {{ name: string; message: string }[]} entries
+ */
+function dynamicLoadBans(entries) {
+  return entries.flatMap(({ name, message }) => [
+    { selector: `ImportExpression[source.value='${name}']`, message },
+    { selector: `CallExpression[callee.name='require'][arguments.0.value='${name}']`, message },
+  ]);
+}
 
 const NO_CROSS_PROJECT = {
   group: ['**/examples/**', '@examples/*'],
@@ -78,6 +92,7 @@ export function qaCore(options = {}) {
     {
       rules: {
         'no-restricted-imports': ['error', { paths, patterns: [NO_CROSS_PROJECT] }],
+        'no-restricted-syntax': ['error', ...dynamicLoadBans(paths)],
         'no-restricted-globals': restrictFetch
           ? ['error', { name: 'fetch', message: `Use the \`api\` fixture (ApiClient) from '${CORE}' instead.` }]
           : 'off',

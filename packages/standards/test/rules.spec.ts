@@ -72,6 +72,40 @@ test.describe('qaCore guardrails', { tag: '@standards' }, () => {
     expect(findings).toContainEqual(restricted('Page objects hold locators'));
   });
 
+  test('blocks default and namespace imports of @playwright/test in page objects (they expose `expect`)', async () => {
+    for (const code of [
+      `import pw from '@playwright/test';\nexport const check = pw.expect;\n`,
+      `import * as pw from '@playwright/test';\nexport const check = pw.expect;\n`,
+    ]) {
+      const findings = await lint(code, 'pages/LoginPage.ts', { allow: ['@playwright/test'] });
+
+      expect(findings, code).toContainEqual(restricted('Page objects hold locators'));
+    }
+  });
+
+  for (const { name, message } of RESTRICTED_IMPORTS) {
+    test(`blocks loading ${name} with import() or require()`, async () => {
+      const findings = await lint(
+        `export const lazy = () => import('${name}');\nexport const eager = require('${name}');\n`,
+        'src/sample.js',
+      );
+      const syntax = findings.filter((finding) => finding.rule === 'no-restricted-syntax');
+
+      expect(syntax).toHaveLength(2);
+      expect(syntax.every((finding) => finding.message.includes(message))).toBe(true);
+    });
+  }
+
+  test('`allow` also lifts the import() / require() ban for that module only', async () => {
+    const findings = await lint(
+      `export const a = () => import('@faker-js/faker');\nexport const b = () => import('axios');\n`,
+      'src/sample.js',
+      { allow: ['@faker-js/faker'] },
+    );
+
+    expect(findings).toEqual([{ rule: 'no-restricted-syntax', message: expect.stringContaining('`api` fixture') }]);
+  });
+
   test('blocks imports from another example project', async () => {
     const findings = await lint(
       `import { TodoPage } from '../../examples/todomvc/pages/TodoPage.js';\nexport default TodoPage;\n`,
