@@ -1,0 +1,38 @@
+{
+  "name": "@solcala/qa-core",
+  "version": "0.0.0",
+  "description": "Base Playwright config, env loading, logger and test helpers for qa-core-framework projects",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/solcala/qa-core-framework.git",
+    "directory": "packages/core"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "dependencies": {
+    "dotenv": "18.0.10",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

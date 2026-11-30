@@ -6,5 +6,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   // `fixtures/` holds placeholder files that the lint specs point at; they aren't tests.
   testIgnore: '**/fixtures/**',
-  projects: [{ name: 'standards', testDir: 'packages/standards/test' }],
+  projects: [
+    { name: 'standards', testDir: 'packages/standards/test' },
+    { name: 'core', testDir: 'packages/core/test' },
+  ],
 });

@@ -1,0 +1,45 @@
+# @solcala/qa-core
+
+Base Playwright config, env loading and logging for projects built on qa-core-framework. Fixtures, the API client,
+test data and page objects are coming.
+
+Install (registry and token setup: see `@solcala/qa-core-standards`):
+
+```sh
+npm install --save-dev --save-exact @solcala/qa-core
+```
+
+`@playwright/test` comes with it as a peer dependency; don't add it to the project yourself.
+
+## `playwright.config.ts`
+
+```ts
+import { defineEnv, defineQaConfig, env, qaProjects, withAuth } from '@solcala/qa-core';
+
+const config = defineEnv({ BASE_URL: env.url() });
+
+export default defineQaConfig({
+  baseURL: config.BASE_URL,
+  projects: withAuth([qaProjects.chromium, qaProjects.webkit], { role: 'admin' }),
+});
+```
+
+- `defineEnv` loads `.env`, then `.env.<QA_ENV>` (default `local`). Real environment variables win. If anything is
+  missing or invalid, one error lists all of it.
+- `defineQaConfig` sets the shared defaults (CI retries, list + HTML + JUnit reports, traces on retry, timeouts).
+  `use` and `expect` are merged with yours; other options replace the default. `QA_WORKERS` sets workers in any
+  environment.
+- `withAuth` adds a setup project that runs `<role>.setup.ts` and saves the session to
+  `playwright/.auth/<role>.json`, then makes each project reuse it.
+
+## Logging
+
+```ts
+import { createLogger } from '@solcala/qa-core';
+
+const log = createLogger('checkout');
+log.info('Order placed'); // INFO  [checkout] Order placed
+log.child('api').debug('POST /orders'); // shown when LOG_LEVEL=debug
+```
+
+Every export is listed in the repo's `CATALOG.md`.
