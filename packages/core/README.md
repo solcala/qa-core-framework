@@ -3,6 +3,12 @@
 Base Playwright config, env loading and logging for projects built on qa-core-framework. Fixtures, the API client,
 test data and page objects are coming.
 
+Specs import `test` and `expect` from here, never from `@playwright/test`:
+
+```ts
+import { expect, test } from '@solcala/qa-core';
+```
+
 Install (registry and token setup: see `@solcala/qa-core-standards`):
 
 ```sh
@@ -24,13 +30,15 @@ export default defineQaConfig({
 });
 ```
 
-- `defineEnv` loads `.env`, then `.env.<QA_ENV>` (default `local`). Real environment variables win. If anything is
-  missing or invalid, one error lists all of it.
+- `defineEnv` loads `.env`, then `.env.<QA_ENV>` (default `local`). Real, non-empty environment variables win, and
+  file values are copied into `process.env` for the rest of the run. `QA_ENV` itself comes from the environment
+  only. If anything is missing or invalid, one `EnvError` lists all of it. `env.url()` accepts http(s) URLs only.
 - `defineQaConfig` sets the shared defaults (CI retries, list + HTML + JUnit reports, traces on retry, timeouts).
-  `use` and `expect` are merged with yours; other options replace the default. `QA_WORKERS` sets workers in any
-  environment.
+  `use` and `expect` are merged with yours; other options replace the default. `QA_WORKERS` (a whole number or
+  1%–100%) sets workers in any environment and wins over the `workers` option.
 - `withAuth` adds a setup project that runs `<role>.setup.ts` and saves the session to
-  `playwright/.auth/<role>.json`, then makes each project reuse it.
+  `playwright/.auth/<role>.json` (relative to the working directory), then makes each project reuse it. It handles
+  one role per call: for several roles, call it once per group of projects and combine the results.
 
 ## Logging
 
@@ -43,3 +51,5 @@ log.child('api').debug('POST /orders'); // shown when LOG_LEVEL=debug
 ```
 
 Every export is listed in the repo's `CATALOG.md`.
+
+`z` (zod) is re-exported for custom env shapes, so a zod major upgrade is a major upgrade of this package too.

@@ -1,8 +1,10 @@
+/** Message levels, lowest first; `silent` prints nothing. */
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'silent';
 type MessageLevel = Exclude<LogLevel, 'silent'>;
 
 const ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40, silent: 100 };
 
+/** Scoped logger returned by `createLogger`. */
 export interface Logger {
   debug(message: string, ...details: unknown[]): void;
   info(message: string, ...details: unknown[]): void;
@@ -12,6 +14,7 @@ export interface Logger {
   child(scope: string): Logger;
 }
 
+/** Options for `createLogger`. */
 export interface LoggerOptions {
   /** Minimum level printed. Defaults to `LOG_LEVEL`, then `info`. */
   level?: LogLevel;
@@ -46,5 +49,5 @@ export function createLogger(scope: string, options: LoggerOptions = {}): Logger
 
 function parseLevel(value: string | undefined): LogLevel | undefined {
   const normalized = value?.trim().toLowerCase();
-  return normalized !== undefined && normalized in ORDER ? (normalized as LogLevel) : undefined;
+  return normalized !== undefined && Object.hasOwn(ORDER, normalized) ? (normalized as LogLevel) : undefined;
 }

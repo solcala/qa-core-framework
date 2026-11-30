@@ -1,13 +1,29 @@
 import { expect, test } from '@playwright/test';
 import { authStatePath, defineQaConfig, qaProjects, withAuth } from '../src/index.js';
+import { withEnv } from './helpers.js';
 
 test.describe('defineQaConfig', { tag: '@core' }, () => {
-  test.afterEach(() => {
-    delete process.env.QA_WORKERS;
+  test('CI mode defaults from process.env.CI', () => {
+    withEnv({ CI: 'true', QA_WORKERS: undefined }, () => {
+      expect(defineQaConfig()).toMatchObject({ retries: 2, forbidOnly: true });
+    });
+    withEnv({ CI: undefined, QA_WORKERS: undefined }, () => {
+      expect(defineQaConfig()).toMatchObject({ retries: 0, forbidOnly: false });
+    });
+  });
+
+  test('does not mutate the options it receives', () => {
+    const options = { use: { trace: 'on' as const }, projects: [qaProjects.chromium] };
+    const copy = structuredClone(options);
+
+    defineQaConfig(options);
+    withAuth(options.projects);
+
+    expect(options).toEqual(copy);
   });
 
   test('local defaults: no retries, no forbidOnly, HTML + JUnit reports, Chromium', () => {
-    const config = defineQaConfig({ ci: false });
+    const config = withEnv({ QA_WORKERS: undefined }, () => defineQaConfig({ ci: false }));
 
     expect(config).toMatchObject({ retries: 0, forbidOnly: false, fullyParallel: true, testDir: './tests' });
     expect(config.reporter).toEqual([
@@ -46,15 +62,13 @@ test.describe('defineQaConfig', { tag: '@core' }, () => {
     expect(config.projects?.map((project) => project.name)).toEqual(['webkit']);
   });
 
-  test('QA_WORKERS sets workers as a number or percentage, and rejects anything else', () => {
-    process.env.QA_WORKERS = '4';
-    expect(defineQaConfig().workers).toBe(4);
+  test('QA_WORKERS sets workers as a number or percentage, wins over the option, and rejects anything else', () => {
+    expect(withEnv({ QA_WORKERS: '4' }, () => defineQaConfig().workers)).toBe(4);
+    expect(withEnv({ QA_WORKERS: '50%' }, () => defineQaConfig({ workers: 2 }).workers)).toBe('50%');
 
-    process.env.QA_WORKERS = '50%';
-    expect(defineQaConfig().workers).toBe('50%');
-
-    process.env.QA_WORKERS = 'lots';
-    expect(() => defineQaConfig()).toThrow(/QA_WORKERS/);
+    for (const bad of ['lots', '0', '1e1', '0x4', '4.0', '0%', '150%']) {
+      expect(() => withEnv({ QA_WORKERS: bad }, () => defineQaConfig()), bad).toThrow(/QA_WORKERS/);
+    }
   });
 });
 
@@ -71,6 +85,15 @@ test.describe('withAuth', { tag: '@core' }, () => {
       use: { storageState: 'playwright/.auth/admin.json', defaultBrowserType: 'chromium' },
     });
     expect(projects[2]?.dependencies).toEqual(['db-seed', 'setup:admin']);
+  });
+
+  test('uses a custom setupMatch and does not duplicate dependencies', () => {
+    const projects = withAuth([{ ...qaProjects.chromium, dependencies: ['setup:user'] }], {
+      setupMatch: /login\.setup\.ts/,
+    });
+
+    expect(projects[0]).toEqual({ name: 'setup:user', testMatch: /login\.setup\.ts/ });
+    expect(projects[1]?.dependencies).toEqual(['setup:user']);
   });
 
   test('defaults to the user role', () => {

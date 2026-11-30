@@ -19,6 +19,13 @@ listed, use it. Projects that need something missing open an issue in this repo.
 
 All exports come from `@solcala/qa-core`.
 
+### Writing specs
+
+| Export | Purpose |
+| --- | --- |
+| `test`, `expect` | Use these in specs instead of `@playwright/test` (fixtures extend `test` in the next release) |
+| `Page`, `Locator`, `APIRequestContext`, `Project` | Playwright types, re-exported |
+
 ### Config and environment
 
 | Export | Purpose |
@@ -28,7 +35,8 @@ All exports come from `@solcala/qa-core`.
 | `withAuth(projects, { role })` | Adds a `<role>.setup.ts` login project and reuses its saved session |
 | `authStatePath(role)` | `playwright/.auth/<role>.json` |
 | `defineEnv(shape, options)` | Loads `.env` + `.env.<QA_ENV>`, validates, returns typed values; one error lists every problem |
-| `env.string/bool/url/int()` | Zod helpers for env vars (`bool` reads true/1/yes/on and false/0/no/off) |
+| `env.string/bool/url/int()` | Zod helpers for env vars (`bool` reads true/1/yes/on and false/0/no/off; `url` is http(s) only) |
+| `EnvError` | Error thrown by `defineEnv`, listing every bad variable |
 | `z` | Zod, re-exported for custom env shapes |
 
 ### Logging

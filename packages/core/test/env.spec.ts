@@ -1,17 +1,58 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { defineEnv, env, EnvError } from '../src/index.js';
+import { withEnv } from './helpers.js';
 
 /** A temp folder with the given `.env*` files. */
+const dirs: string[] = [];
 function envDir(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'qa-core-env-'));
+  dirs.push(dir);
   for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
   return dir;
 }
 
 test.describe('defineEnv', { tag: '@core' }, () => {
+  test.afterAll(() => {
+    for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+  });
+
+  test('by default reads process.env, loads .env.local, and fills only missing or empty variables', () => {
+    const dir = envDir({
+      '.env.local': 'QA_CORE_SPEC_FROM_FILE=file\nQA_CORE_SPEC_EMPTY=filled\nQA_CORE_SPEC_REAL=file\n',
+    });
+    const vars = {
+      QA_ENV: undefined,
+      QA_CORE_SPEC_FROM_FILE: undefined,
+      QA_CORE_SPEC_EMPTY: '  ',
+      QA_CORE_SPEC_REAL: 'real',
+    };
+
+    withEnv(vars, () => {
+      const config = defineEnv(
+        { QA_CORE_SPEC_FROM_FILE: env.string(), QA_CORE_SPEC_EMPTY: env.string(), QA_CORE_SPEC_REAL: env.string() },
+        { dir },
+      );
+
+      expect(config).toEqual({
+        QA_CORE_SPEC_FROM_FILE: 'file',
+        QA_CORE_SPEC_EMPTY: 'filled',
+        QA_CORE_SPEC_REAL: 'real',
+      });
+      expect(process.env.QA_CORE_SPEC_FROM_FILE).toBe('file');
+    });
+  });
+
+  test('env.url() accepts http(s) only', () => {
+    const load = (value: string) => defineEnv({ URL: env.url() }, { dir: envDir({}), source: { URL: value } });
+
+    expect(load('http://localhost:3000').URL).toBe('http://localhost:3000');
+    expect(() => load('localhost:3000')).toThrow(EnvError);
+    expect(() => load('mailto:qa@example.com')).toThrow(EnvError);
+  });
+
   test('loads .env, then .env.<QA_ENV>, and real variables win', () => {
     const dir = envDir({
       '.env': 'BASE_URL=https://local.test\nUSER_NAME=from-env\nTOKEN=file-token\n',

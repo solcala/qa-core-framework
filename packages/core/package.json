@@ -23,7 +23,8 @@
     "node": "^22.13.0 || >=24"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"

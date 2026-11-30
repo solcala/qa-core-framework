@@ -1,9 +1,10 @@
 import { defineConfig, devices, type PlaywrightTestConfig, type Project } from '@playwright/test';
 
+/** Any Playwright config option, plus the shortcuts below. */
 export interface QaConfigOptions extends PlaywrightTestConfig {
   /** Shortcut for `use.baseURL`. */
   baseURL?: string;
-  /** CI mode (retries, forbidOnly, workers). Defaults to `!!process.env.CI`. */
+  /** CI mode: 2 retries and `forbidOnly`. Defaults to `!!process.env.CI`. */
   ci?: boolean;
 }
 
@@ -17,7 +18,8 @@ export const qaProjects = {
 /**
  * Shared Playwright defaults. `use` and `expect` are merged with yours; anything else you pass replaces the default.
  *
- * - CI: `forbidOnly`, 2 retries, workers from `QA_WORKERS` (a number or a percentage like `50%`).
+ * - CI: `forbidOnly` and 2 retries.
+ * - Workers: `QA_WORKERS` (a whole number or a percentage like `50%`) wins over the `workers` option, in any environment.
  * - Reporters: list, HTML (never opens), JUnit at `test-results/junit.xml`.
  * - Traces on first retry, screenshots and videos kept on failure.
  */
@@ -30,11 +32,11 @@ export function defineQaConfig(options: QaConfigOptions = {}): PlaywrightTestCon
     fullyParallel: true,
     forbidOnly: ci,
     retries: ci ? 2 : 0,
-    ...(workers === undefined ? {} : { workers }),
     timeout: 60_000,
     reporter: [['list'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/junit.xml' }]],
     projects: [qaProjects.chromium],
     ...rest,
+    ...(workers === undefined ? {} : { workers }),
     expect: { timeout: 10_000, ...expect },
     use: {
       trace: 'on-first-retry',
@@ -51,10 +53,8 @@ export function defineQaConfig(options: QaConfigOptions = {}): PlaywrightTestCon
 function parseWorkers(value: string | undefined): number | string | undefined {
   const trimmed = value?.trim();
   if (!trimmed) return undefined;
-  if (/^\d+%$/.test(trimmed)) return trimmed;
-  const count = Number(trimmed);
-  if (!Number.isInteger(count) || count < 1) {
-    throw new Error(`QA_WORKERS must be a positive whole number or a percentage like 50%, got "${trimmed}"`);
-  }
-  return count;
+  const percent = /^(\d+)%$/.exec(trimmed);
+  if (percent && Number(percent[1]) >= 1 && Number(percent[1]) <= 100) return trimmed;
+  if (/^\d+$/.test(trimmed) && Number(trimmed) >= 1) return Number(trimmed);
+  throw new Error(`QA_WORKERS must be a whole number from 1, or a percentage from 1% to 100%, got "${trimmed}"`);
 }

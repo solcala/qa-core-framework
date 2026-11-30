@@ -1,10 +1,11 @@
 import type { Project } from '@playwright/test';
 
-/** Where a role's saved session lives, relative to the config: `playwright/.auth/<role>.json` (git-ignored). */
+/** Where a role's saved session lives: `playwright/.auth/<role>.json` (git-ignored), relative to the working directory. */
 export function authStatePath(role = 'user'): string {
   return `playwright/.auth/${role}.json`;
 }
 
+/** Options for `withAuth`. */
 export interface WithAuthOptions {
   /** Role whose session the projects use. Defaults to `user`. */
   role?: string;
@@ -14,6 +15,7 @@ export interface WithAuthOptions {
 
 /**
  * Adds a setup project that logs in once, and makes each project depend on it and reuse its session.
+ * One role per call: for several roles, call it once per group of projects and combine the results.
  *
  * @example
  * projects: withAuth([qaProjects.chromium], { role: 'admin' }) // runs tests/admin.setup.ts first
@@ -27,7 +29,7 @@ export function withAuth(projects: Project[], options: WithAuthOptions = {}): Pr
     setup,
     ...projects.map((project) => ({
       ...project,
-      dependencies: [...(project.dependencies ?? []), setupName],
+      dependencies: [...new Set([...(project.dependencies ?? []), setupName])],
       use: { ...project.use, storageState: authStatePath(role) },
     })),
   ];

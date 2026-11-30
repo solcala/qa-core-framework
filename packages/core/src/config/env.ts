@@ -8,12 +8,13 @@ export { z };
 const TRUTHY = ['true', '1', 'yes', 'on'];
 const FALSY = ['false', '0', 'no', 'off'];
 
-/** Zod helpers for common env var shapes. Values are trimmed first; an empty string counts as unset. */
+/** Zod helpers for common env var shapes. Inside `defineEnv`, values are trimmed and empty strings count as unset. */
 export const env = {
   string: () => z.string(),
   /** `true/1/yes/on` or `false/0/no/off`, any case. */
   bool: () => z.stringbool({ truthy: TRUTHY, falsy: FALSY }),
-  url: () => z.url(),
+  /** An http(s) URL, e.g. `https://app.test`. `localhost:3000` without a scheme is rejected. */
+  url: () => z.url({ protocol: /^https?$/ }),
   int: () =>
     z
       .string()
@@ -21,6 +22,7 @@ export const env = {
       .transform((value) => Number(value)),
 };
 
+/** Options for `defineEnv`. */
 export interface DefineEnvOptions {
   /** Folder holding the `.env` files. Defaults to `process.cwd()`. */
   dir?: string;
@@ -35,7 +37,8 @@ export class EnvError extends Error {
 
 /**
  * Loads `.env`, then `.env.<QA_ENV>` (default `local`), validates against `shape`, and returns typed values.
- * Variables already set in the environment win over the files. Throws one `EnvError` listing every problem.
+ * Variables already set (and non-empty) in the environment win over the files. `QA_ENV` itself is read from the
+ * environment only, not from `.env`. Throws one `EnvError` listing every problem.
  *
  * @example
  * const config = defineEnv({ BASE_URL: env.url(), HEADLESS: env.bool().default(true) });
