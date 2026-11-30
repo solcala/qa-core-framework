@@ -9,6 +9,10 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # typescript-eslint supports TypeScript < 6.1; move on once it supports 7 (see CLAUDE.md "Versions").
+      - dependency-name: 'typescript'
+        versions: ['>=6.1.0']
     groups:
       toolchain:
         patterns:
