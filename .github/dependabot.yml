@@ -1,0 +1,37 @@
+# Keeps the framework's own dependencies current. The toolchain (Playwright, TypeScript, lint and format tools)
+# arrives as one PR so it's upgraded together; projects then get it through a single framework release.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      toolchain:
+        patterns:
+          - '@playwright/test'
+          - 'typescript'
+          - 'typescript-eslint'
+          - 'eslint'
+          - '@eslint/*'
+          - 'eslint-*'
+          - 'globals'
+          - 'prettier'
+          - 'markdownlint-cli2'
+      other:
+        patterns:
+          - '*'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns:
+          - '*'

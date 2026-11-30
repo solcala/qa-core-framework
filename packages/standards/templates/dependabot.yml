@@ -1,0 +1,44 @@
+# Dependabot setup for a project that uses qa-core-framework. Copy it to .github/dependabot.yml.
+#
+# One-time setup:
+#   1. The project's .npmrc has: @solcala:registry=https://npm.pkg.github.com
+#   2. Add a Dependabot secret named QA_CORE_PACKAGES_TOKEN (Settings → Secrets and variables → Dependabot)
+#      holding a classic personal access token with the read:packages scope (fine-grained tokens can't read
+#      GitHub Packages' npm registry).
+#
+# Every @solcala/qa-core* package arrives in ONE pull request per framework release.
+version: 2
+registries:
+  qa-core-packages:
+    type: npm-registry
+    url: https://npm.pkg.github.com
+    token: ${{ secrets.QA_CORE_PACKAGES_TOKEN }}
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    registries:
+      - qa-core-packages
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      qa-core:
+        patterns:
+          - '@solcala/qa-core*'
+      other:
+        patterns:
+          - '*'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns:
+          - '*'
