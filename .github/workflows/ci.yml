@@ -29,9 +29,19 @@ jobs:
       HOME: /root
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Full history so commitlint can read the PR's commits.
+          fetch-depth: 0
 
       - name: Install dependencies
         run: npm ci
+
+      # Hooks are skipped in CI (HUSKY=0), so check the PR's commit messages here.
+      - name: Commit messages follow conventional commits
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          npx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
 
       - name: Playwright image matches @playwright/test
         run: npm run check:playwright-image

@@ -4,12 +4,15 @@ import { RESTRICTED_IMPORTS, qaCore, type QaCoreOptions } from '../eslint/index.
 
 type Finding = { rule: string | null; message: string };
 
+/** Snippets are linted as if they lived here; its tsconfig.json gives `.ts` files real type information. */
+const FIXTURE_ROOT = `${import.meta.dirname}/fixtures`;
+
 /** Lints a snippet as if it lived at `filePath` in a project using the shared config. */
 async function lint(code: string, filePath: string, options: QaCoreOptions = {}): Promise<Finding[]> {
   const eslint = new ESLint({
-    cwd: import.meta.dirname,
+    cwd: FIXTURE_ROOT,
     overrideConfigFile: true,
-    overrideConfig: qaCore({ tsconfigRootDir: import.meta.dirname, ...options }),
+    overrideConfig: qaCore({ tsconfigRootDir: FIXTURE_ROOT, ...options }),
   });
   const [result] = await eslint.lintText(code, { filePath });
   return (result?.messages ?? []).map(({ ruleId, message }) => ({ rule: ruleId, message }));
@@ -17,36 +20,56 @@ async function lint(code: string, filePath: string, options: QaCoreOptions = {})
 
 const rules = (findings: Finding[]): (string | null)[] => findings.map((finding) => finding.rule);
 
+const restricted = (text: string) => ({ rule: 'no-restricted-imports', message: expect.stringContaining(text) });
+
 test.describe('qaCore guardrails', { tag: '@standards' }, () => {
   for (const { name, message } of RESTRICTED_IMPORTS) {
     test(`blocks importing ${name} and names the replacement`, async () => {
-      const findings = await lint(`import lib from '${name}';\nexport default lib;\n`, 'src/sample.js');
+      const findings = await lint(`import lib from '${name}';\nexport default lib;\n`, 'src/sample.ts');
 
-      expect(findings).toContainEqual({ rule: 'no-restricted-imports', message: expect.stringContaining(message) });
+      expect(findings).toContainEqual(restricted(message));
     });
   }
 
-  test('blocks the global fetch', async () => {
-    const findings = await lint(`export const load = () => fetch('/api');\n`, 'src/sample.js');
+  test('blocks the global fetch and names the replacement', async () => {
+    const findings = await lint(`export const load = () => fetch('/api');\n`, 'src/sample.ts');
 
-    expect(rules(findings)).toContain('no-restricted-globals');
+    expect(findings).toContainEqual({
+      rule: 'no-restricted-globals',
+      message: expect.stringContaining('`api` fixture'),
+    });
   });
 
-  test('`allow` re-enables a blocked import or global', async () => {
-    const findings = await lint(
-      `import { faker } from '@faker-js/faker';\nexport const load = () => fetch(faker.internet.url());\n`,
-      'src/sample.js',
-      { allow: ['@faker-js/faker', 'fetch'] },
-    );
+  test('`allow` re-enables only the listed imports and globals', async () => {
+    const code = [
+      `import { faker } from '@faker-js/faker';`,
+      `import axios from 'axios';`,
+      `export const load = () => fetch(faker.internet.url());`,
+      `export default axios;`,
+      ``,
+    ].join('\n');
 
-    expect(findings).toEqual([]);
+    const findings = await lint(code, 'src/sample.js', { allow: ['@faker-js/faker'] });
+    expect(findings).not.toContainEqual(restricted('`faker` fixture'));
+    expect(findings).toContainEqual(restricted('`api` fixture'));
+    expect(rules(findings)).toContain('no-restricted-globals');
+
+    const allAllowed = await lint(code, 'src/sample.js', { allow: ['@faker-js/faker', 'axios', 'fetch'] });
+    expect(allAllowed).toEqual([]);
   });
 
   test('blocks `expect` in page objects but allows it in specs', async () => {
     const code = `import { expect } from '@solcala/qa-core';\nexport default expect;\n`;
 
-    expect(rules(await lint(code, 'pages/LoginPage.js'))).toContain('no-restricted-imports');
-    expect(rules(await lint(code, 'src/helpers.js'))).not.toContain('no-restricted-imports');
+    expect(await lint(code, 'pages/LoginPage.ts')).toContainEqual(restricted('Page objects hold locators'));
+    expect(rules(await lint(code, 'tests/login.spec.ts'))).not.toContain('no-restricted-imports');
+  });
+
+  test('blocks `expect` from @playwright/test in page objects even when that import is allowed', async () => {
+    const code = `import { expect } from '@playwright/test';\nexport default expect;\n`;
+    const findings = await lint(code, 'pages/LoginPage.ts', { allow: ['@playwright/test'] });
+
+    expect(findings).toContainEqual(restricted('Page objects hold locators'));
   });
 
   test('blocks imports from another example project', async () => {
@@ -55,13 +78,10 @@ test.describe('qaCore guardrails', { tag: '@standards' }, () => {
       'src/sample.js',
     );
 
-    expect(findings).toContainEqual({
-      rule: 'no-restricted-imports',
-      message: expect.stringContaining('never import from each other'),
-    });
+    expect(findings).toContainEqual(restricted('never import from each other'));
   });
 
-  test('applies the Playwright rules to specs', async () => {
+  test('applies the Playwright rules to *.spec.ts files', async () => {
     const findings = await lint(
       [
         `import { test } from '@solcala/qa-core';`,
@@ -71,7 +91,7 @@ test.describe('qaCore guardrails', { tag: '@standards' }, () => {
         `});`,
         ``,
       ].join('\n'),
-      'tests/sample.spec.js',
+      'src/sample.spec.ts',
     );
 
     expect(rules(findings)).toEqual(
@@ -80,6 +100,17 @@ test.describe('qaCore guardrails', { tag: '@standards' }, () => {
         'playwright/no-wait-for-timeout',
         'playwright/no-networkidle',
       ]),
+    );
+  });
+
+  test('type-checks TypeScript files with the strict rules', async () => {
+    const findings = await lint(
+      `const value: any = JSON.parse('1');\nexport const n = value.count;\n`,
+      'src/sample.ts',
+    );
+
+    expect(rules(findings)).toEqual(
+      expect.arrayContaining(['@typescript-eslint/no-explicit-any', '@typescript-eslint/no-unsafe-member-access']),
     );
   });
 });

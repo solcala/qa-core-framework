@@ -1,7 +1,15 @@
 {
   "extends": "@solcala/qa-core-standards/tsconfig",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    // Type-check the JS presets too, so they can't drift from their .d.ts.
+    "allowJs": true,
+    "checkJs": true
   },
-  "include": ["playwright.config.ts", "packages/*/test/**/*.ts", "packages/*/eslint/*.d.ts"]
+  "include": [
+    "playwright.config.ts",
+    "packages/*/test/**/*.ts",
+    "packages/standards/eslint/*.js",
+    "packages/standards/commitlint/*.js"
+  ]
 }

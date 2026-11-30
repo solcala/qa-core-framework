@@ -3,7 +3,8 @@
 # One-time setup:
 #   1. The project's .npmrc has: @solcala:registry=https://npm.pkg.github.com
 #   2. Add a Dependabot secret named QA_CORE_PACKAGES_TOKEN (Settings → Secrets and variables → Dependabot)
-#      holding a token with the read:packages scope.
+#      holding a classic personal access token with the read:packages scope (fine-grained tokens can't read
+#      GitHub Packages' npm registry).
 #
 # Every @solcala/qa-core* package arrives in ONE pull request per framework release.
 version: 2

@@ -4,15 +4,24 @@ Shared presets for projects built on qa-core-framework.
 
 ## Install
 
-The project's `.npmrc`:
+GitHub Packages needs a token even for public packages. The project's `.npmrc` (safe to commit, the token
+stays in an environment variable):
 
 ```ini
 @solcala:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
 ```
+
+- **Locally:** `gh auth refresh -s read:packages`, then `export NODE_AUTH_TOKEN=$(gh auth token)`.
+- **In CI:** set `NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}` on the install step, and give the project's repo
+  read access in the package's settings (Package settings → Manage Actions access).
 
 ```sh
 npm install --save-dev --save-exact @solcala/qa-core-standards
 ```
+
+The commit hooks also need `npm install --save-dev husky lint-staged @commitlint/cli` (the presets only hold the
+rules).
 
 ## Use
 
@@ -68,3 +77,5 @@ export default qaCore({
 
 - `templates/CLAUDE.project.md`: starting point for the project's `CLAUDE.md`.
 - `templates/dependabot.yml`: copy to `.github/dependabot.yml`; setup steps are in the file.
+
+Note: the cross-project rule blocks imports from any `examples/` folder, which matches the framework's layout.

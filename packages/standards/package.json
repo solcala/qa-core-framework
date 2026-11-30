@@ -29,6 +29,9 @@
     "commitlint",
     "templates"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },

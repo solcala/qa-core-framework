@@ -20,11 +20,14 @@ export const RESTRICTED_IMPORTS = [
   { name: 'node-fetch', message: `Use the \`api\` fixture (ApiClient) from '${CORE}' instead.` },
 ];
 
-const NO_ASSERTIONS_IN_PAGES = {
-  name: CORE,
+const PAGES_MESSAGE = 'Page objects hold locators and actions only. Put assertions in specs.';
+
+/** Applies even when a project allows `@playwright/test`. */
+const NO_ASSERTIONS_IN_PAGES = [CORE, '@playwright/test'].map((name) => ({
+  name,
   importNames: ['expect'],
-  message: 'Page objects hold locators and actions only. Put assertions in specs.',
-};
+  message: PAGES_MESSAGE,
+}));
 
 const NO_CROSS_PROJECT = {
   group: ['**/examples/**', '@examples/*'],
@@ -83,7 +86,10 @@ export function qaCore(options = {}) {
     {
       files: PAGE_FILES,
       rules: {
-        'no-restricted-imports': ['error', { paths: [...paths, NO_ASSERTIONS_IN_PAGES], patterns: [NO_CROSS_PROJECT] }],
+        'no-restricted-imports': [
+          'error',
+          { paths: [...paths, ...NO_ASSERTIONS_IN_PAGES], patterns: [NO_CROSS_PROJECT] },
+        ],
       },
     },
     {
