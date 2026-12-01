@@ -17,4 +17,32 @@ listed, use it. Projects that need something missing open an issue in this repo.
 
 ## `@solcala/qa-core`
 
-Coming in the next PRs: base Playwright config, env loading, fixtures, API client, test data, page objects.
+All exports come from `@solcala/qa-core`.
+
+### Writing specs
+
+| Export | Purpose |
+| --- | --- |
+| `test`, `expect` | Use these in specs instead of `@playwright/test` (fixtures extend `test` in the next release) |
+| `Page`, `Locator`, `APIRequestContext`, `Project` | Playwright types, re-exported |
+
+### Config and environment
+
+| Export | Purpose |
+| --- | --- |
+| `defineQaConfig(options)` | Shared Playwright config: CI retries, reporters (list, HTML, JUnit), traces, timeouts. `use` and `expect` merge |
+| `qaProjects` | Ready-made `chromium`, `firefox` and `webkit` projects |
+| `withAuth(projects, { role })` | Adds a `<role>.setup.ts` login project and reuses its saved session |
+| `authStatePath(role)` | `playwright/.auth/<role>.json` |
+| `defineEnv(shape, options)` | Loads `.env` + `.env.<QA_ENV>`, validates, returns typed values; one error lists every problem |
+| `env.string/bool/url/int()` | Zod helpers for env vars (`bool` reads true/1/yes/on and false/0/no/off; `url` is http(s) only) |
+| `EnvError` | Error thrown by `defineEnv`, listing every bad variable |
+| `z` | Zod, re-exported for custom env shapes |
+
+### Logging
+
+| Export | Purpose |
+| --- | --- |
+| `createLogger(scope)` | `INFO  [scope] message` lines; level from `LOG_LEVEL`; `.child('area')` |
+
+Coming next: fixtures, API client, test data, cleanup, page objects.

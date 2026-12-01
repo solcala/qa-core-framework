@@ -8,7 +8,7 @@ packages, so dependencies, helpers, rules and AI context are updated once and pi
 | Package | Folder | What it holds |
 | --- | --- | --- |
 | `@solcala/qa-core-standards` | `packages/standards` | ESLint, tsconfig, Prettier, markdownlint and commitlint presets; project templates |
-| `@solcala/qa-core` | `packages/core` (coming) | Base Playwright config, fixtures, page objects, API client, test data |
+| `@solcala/qa-core` | `packages/core` | Base Playwright config, env loading, logger; fixtures, page objects, API client and test data coming |
 | `@solcala/qa-core-ai` | `packages/ai` (coming) | AI provider, ai-eval, healer, triage |
 
 `examples/` holds small projects that use the packages from the workspace; they double as the framework's own
