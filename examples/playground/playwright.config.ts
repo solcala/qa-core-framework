@@ -2,8 +2,12 @@ import { defineQaConfig, qaProjects, withAuth } from '@solcala/qa-core';
 import { config } from './env.js';
 
 const baseUrl = new URL(config.BASE_URL);
-// The demo app listens on BASE_URL's port (URL drops default ports, so fill them back in).
-const port = baseUrl.port || (baseUrl.protocol === 'https:' ? '443' : '80');
+// The demo app speaks plain HTTP only.
+if (baseUrl.protocol !== 'http:') {
+  throw new Error(`BASE_URL must be an http:// address for the playground demo app, got ${config.BASE_URL}`);
+}
+// The demo app listens on BASE_URL's port (URL drops the default port 80, so fill it back in).
+const port = baseUrl.port || '80';
 
 export default defineQaConfig({
   baseURL: config.BASE_URL,
