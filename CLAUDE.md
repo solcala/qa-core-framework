@@ -66,7 +66,16 @@ Run typecheck, lint, format:check, lint:md and `npm test` before every commit.
 ## Workflow
 
 - One branch and one PR per change; never commit on `main`. Conventional commits (commitlint enforces them).
+- Small PRs: about 10 files or 400 changed lines at most (tests included), one topic each. If a change grows past
+  that, stop and propose a split. Mechanical changes (renames, formatting) go in their own PR.
+- Every PR description has a "read in this order" list and a **How to try it** section (command + what you should
+  see).
 - Before a PR: rebase on `main`, run the checks above, and run the `code-reviewer` agent. After opening it, comment
   `@coderabbitai review`.
 - The repo owner merges PRs.
+- Plan in chat, not in checkbox dialogs. Before costly steps (watchers, extra review agents, long reruns), offer a
+  cheap and a thorough option and let the owner choose; default to the cheap one.
+- Work may move between this terminal and a Claude Project in the cloud. The shared state is GitHub (branches, PRs)
+  plus the "Status" section of the Notion implementation-plan page. On handoff: push the branch and update the
+  status. On pick-up: pull and read the status first. One session works on a branch at a time.
 - Never commit secrets, `.env` files, `PROJECT_PLAN.md`, `TEST_STRATEGY.md` or `LEARNING_BACKLOG.md`.
