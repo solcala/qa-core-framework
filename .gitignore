@@ -7,8 +7,8 @@ dist/
 playwright-report/
 test-results/
 blob-report/
-playwright/.auth/
-playwright/.cache/
+**/playwright/.auth/
+**/playwright/.cache/
 .playwright-mcp/
 
 # Secrets: only .env.example is committed
