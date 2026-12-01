@@ -33,8 +33,12 @@ const loggedIn = (req) => (req.headers.cookie ?? '').split(/;\s*/).includes(`${C
 
 /** @param {import('node:http').IncomingMessage} req */
 async function readForm(req) {
+  req.setEncoding('utf8');
   let body = '';
-  for await (const chunk of req) body += String(chunk);
+  for await (const chunk of req) {
+    body += String(chunk);
+    if (body.length > 10_000) throw new Error('Form too large');
+  }
   return new URLSearchParams(body);
 }
 
@@ -47,16 +51,19 @@ createServer((req, res) => {
 
   if (url.pathname === '/health') return res.writeHead(200).end('ok');
   if (url.pathname === '/login' && req.method === 'POST') {
-    return void readForm(req).then((form) =>
-      form.get('username') === user && form.get('password') === password
-        ? redirect('/', { 'set-cookie': `${COOKIE}=1; HttpOnly; SameSite=Lax; Path=/` })
-        : redirect('/login?error=1'),
-    );
+    return void readForm(req)
+      .then((form) =>
+        form.get('username') === user && form.get('password') === password
+          ? redirect('/', { 'set-cookie': `${COOKIE}=1; HttpOnly; SameSite=Lax; Path=/` })
+          : redirect('/login?error=1'),
+      )
+      .catch(() => res.writeHead(400).end('Bad request'));
   }
   if (url.pathname === '/login') return send(loginPage(url.searchParams.has('error')));
   if (url.pathname === '/logout') return redirect('/login', { 'set-cookie': `${COOKIE}=; Max-Age=0; Path=/` });
   if (url.pathname === '/') return loggedIn(req) ? send(dashboard()) : redirect('/login');
   return res.writeHead(404).end('Not found');
-}).listen(port, () => {
+  // localhost only: the demo login has a documented default password.
+}).listen(port, 'localhost', () => {
   console.log(`Playground app on http://localhost:${String(port)}`);
 });

@@ -3,7 +3,7 @@ import { createLogger, expect, test } from '@solcala/qa-core';
 // One logger per spec file; `.child()` narrows the scope per area.
 const log = createLogger('playground');
 
-test.describe('logging: createLogger', { tag: '@logging' }, () => {
+test.describe('logging: createLogger', { tag: ['@regression', '@logging'] }, () => {
   test('logs what the test does, with its scope', async ({ page }) => {
     const dashboardLog = log.child('dashboard');
 

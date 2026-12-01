@@ -7,7 +7,7 @@ test.describe('auth: withAuth', { tag: ['@smoke', '@auth'] }, () => {
     });
 
     await test.step('verify the admin is already logged in', async () => {
-      await expect.soft(page.getByRole('heading', { name: /^Welcome, / })).toBeVisible();
+      await expect.soft(page.getByRole('main').getByRole('heading', { name: /^Welcome, / })).toBeVisible();
       await expect.soft(page.getByRole('navigation').getByRole('link', { name: 'Log out' })).toBeVisible();
     });
   });

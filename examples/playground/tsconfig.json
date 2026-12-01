@@ -1,7 +1,10 @@
 {
   "extends": "@solcala/qa-core-standards/tsconfig",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    // Type-check the JSDoc in app/server.mjs and try.mjs too.
+    "allowJs": true,
+    "checkJs": true
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts", "**/*.mjs"]
 }
