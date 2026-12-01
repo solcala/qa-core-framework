@@ -1,0 +1,17 @@
+{
+  "name": "@solcala/qa-core-playground",
+  "private": true,
+  "description": "The framework's platform tests: a local demo app and one usage spec per feature",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "try": "node try.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@solcala/qa-core": "*"
+  },
+  "devDependencies": {
+    "@solcala/qa-core-standards": "*"
+  }
+}

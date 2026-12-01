@@ -1,0 +1,15 @@
+{
+  "cookies": [
+    {
+      "name": "playground_session",
+      "value": "1",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

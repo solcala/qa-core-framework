@@ -12,7 +12,7 @@
   },
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "lint": "eslint . --max-warnings=0",
     "lint:md": "markdownlint-cli2",
     "format": "prettier --write .",
@@ -20,6 +20,7 @@
     "pretest": "npm run build",
     "test": "playwright test",
     "test:examples": "npm run test --workspaces --if-present",
+    "try": "npm run try --workspace=examples/playground --",
     "check:playwright-image": "node scripts/check-playwright-image.mjs",
     "changeset": "changeset",
     "prepare": "husky"

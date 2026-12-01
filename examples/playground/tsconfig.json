@@ -1,0 +1,7 @@
+{
+  "extends": "@solcala/qa-core-standards/tsconfig",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["**/*.ts"]
+}

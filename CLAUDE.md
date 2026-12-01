@@ -12,7 +12,8 @@ packages, so dependencies, helpers, rules and AI context are updated once and pi
 | `@solcala/qa-core-ai` | `packages/ai` (coming) | AI provider, ai-eval, healer, triage |
 
 `examples/` holds small projects that use the packages from the workspace; they double as the framework's own
-end-to-end tests. `CATALOG.md` lists every reusable piece: check it before writing a helper.
+end-to-end tests. `examples/playground` is the main one: a local demo app plus one usage spec per feature.
+`CATALOG.md` lists every reusable piece: check it before writing a helper.
 
 ## Commands
 
@@ -23,7 +24,8 @@ end-to-end tests. `CATALOG.md` lists every reusable piece: check it before writi
 | `npm run lint` / `npm run lint:md` | ESLint / markdownlint |
 | `npm run format` / `npm run format:check` | Prettier: write / check only |
 | `npm test` | Unit specs of the packages (Playwright runner) |
-| `npm run test:examples` | Example projects' tests (coming with the first example; packages don't define a `test` script) |
+| `npm run test:examples` | Example projects' tests (the playground; packages don't define a `test` script) |
+| `npm run try -- <feature>` | Run one playground spec (e.g. `logging`) and open its HTML report |
 | `npm run changeset` | Describe a change to a published package |
 
 Run typecheck, lint, format:check, lint:md and `npm test` before every commit.
@@ -59,14 +61,24 @@ Run typecheck, lint, format:check, lint:md and `npm test` before every commit.
 
 ## Changing the framework
 
-- Every new or changed export: unit spec in the package's `test/`, a line in `CATALOG.md`, and a changeset.
+- Every new or changed export: unit spec in the package's `test/`, a usage spec in `examples/playground/tests/`, a
+  line in `CATALOG.md`, and a changeset.
 - Keep packages light: a dependency only some projects need goes in its own module or package.
 - Breaking changes need a `major` changeset and a migration note in the changeset text.
 
 ## Workflow
 
 - One branch and one PR per change; never commit on `main`. Conventional commits (commitlint enforces them).
+- Small PRs: about 10 files or 400 changed lines at most (tests included), one topic each. If a change grows past
+  that, stop and propose a split. Mechanical changes (renames, formatting) go in their own PR.
+- Every PR description has a "read in this order" list and a **How to try it** section (command + what you should
+  see).
 - Before a PR: rebase on `main`, run the checks above, and run the `code-reviewer` agent. After opening it, comment
   `@coderabbitai review`.
 - The repo owner merges PRs.
+- Plan in chat, not in checkbox dialogs. Before costly steps (review agents, watchers, long reruns), offer a cheap and
+  a thorough option and let the owner choose; default to the cheap one.
+- Work may move between this terminal and a Claude Project in the cloud. The shared state is GitHub (branches, PRs)
+  plus the "Status" section of the Notion implementation-plan page. On handoff: push the branch and update the
+  status. On pick-up: pull and read the status first. One session works on a branch at a time.
 - Never commit secrets, `.env` files, `PROJECT_PLAN.md`, `TEST_STRATEGY.md` or `LEARNING_BACKLOG.md`.
