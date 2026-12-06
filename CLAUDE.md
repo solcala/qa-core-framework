@@ -12,7 +12,8 @@ packages, so dependencies, helpers, rules and AI context are updated once and pi
 | `@solcala/qa-core-ai` | `packages/ai` (coming) | AI provider, ai-eval, healer, triage |
 
 `examples/` holds small projects that use the packages from the workspace; they double as the framework's own
-end-to-end tests. `CATALOG.md` lists every reusable piece: check it before writing a helper.
+end-to-end tests. `examples/playground` is the main one: a local demo app plus one usage spec per feature.
+`CATALOG.md` lists every reusable piece: check it before writing a helper.
 
 ## Commands
 
@@ -23,7 +24,8 @@ end-to-end tests. `CATALOG.md` lists every reusable piece: check it before writi
 | `npm run lint` / `npm run lint:md` | ESLint / markdownlint |
 | `npm run format` / `npm run format:check` | Prettier: write / check only |
 | `npm test` | Unit specs of the packages (Playwright runner) |
-| `npm run test:examples` | Example projects' tests (coming with the first example; packages don't define a `test` script) |
+| `npm run test:examples` | Example projects' tests (the playground; packages don't define a `test` script) |
+| `npm run try -- <feature>` | Run one playground spec (e.g. `logging`) and open its HTML report; add flags like `--headed`, `--trace on`, `--ui` |
 | `npm run changeset` | Describe a change to a published package |
 
 Run typecheck, lint, format:check, lint:md and `npm test` before every commit.
@@ -59,7 +61,8 @@ Run typecheck, lint, format:check, lint:md and `npm test` before every commit.
 
 ## Changing the framework
 
-- Every new or changed export: unit spec in the package's `test/`, a line in `CATALOG.md`, and a changeset.
+- Every new or changed export: unit spec in the package's `test/`, a usage spec in `examples/playground/tests/`, a
+  line in `CATALOG.md`, and a changeset.
 - Keep packages light: a dependency only some projects need goes in its own module or package.
 - Breaking changes need a `major` changeset and a migration note in the changeset text.
 
