@@ -20,16 +20,20 @@ then listed as a step in each file.
 4. **Fork builds:** in the pipeline's **Edit → ⋯ → Triggers → Pull request validation**, leave "Make secrets available
    to builds of forks" **off**, so an outside PR can never read secrets.
 
-Capacity: the project is private, with 1 Microsoft-hosted parallel job and 1,800 minutes a month. One run takes a
-few minutes. Docs-only changes don't start a run, and a new push to a PR cancels the older run.
+Capacity: the project is private, with 1 Microsoft-hosted parallel job and 1,800 minutes a month (60 minutes max per
+job). One run takes a few minutes, and a new push to a PR cancels the older run. A brand-new organization may have
+**no** hosted jobs until it requests Microsoft's free grant (the "Azure DevOps Parallelism Request" form, a few
+business days); runs then fail with "No hosted parallelism has been purchased or granted".
 
 ## Read a run
 
 - **Summary:** each step with its log. A red step shows the command's output.
-- **Tests tab:** every spec with pass/fail, duration and the error, from the JUnit files the specs write in CI.
+- **Tests tab:** every test case with pass/fail, duration and the error, from the JUnit files the specs write in CI.
   It keeps history, so you can see when a test started failing.
-- **Artifacts:** the HTML report, kept only when a run fails. Download it and open `index.html`.
-- **On GitHub:** the PR's checks list shows "qa-core-framework CI" next to GitHub Actions' `checks`.
+- **Artifacts:** `test-reports-<attempt>` with the HTML reports, traces and screenshots, kept only when a run fails.
+  Download it and open `playwright-report/index.html`.
+- **On GitHub:** the PR's checks list shows the Azure pipeline (usually "qa-core-framework CI" plus the job name)
+  next to GitHub Actions' "CI / checks".
 
 ## Concepts, mapped to GitHub Actions
 
@@ -44,13 +48,15 @@ few minutes. Docs-only changes don't start a run, and a new push to a PR cancels
 | `jobs` / `steps` | `jobs` / `steps` | One job, `checks` |
 | `script` | `run` | Every npm script |
 | `task` | `uses` (an action) | `PublishTestResults@2` |
-| `condition` | `if` | Commitlint only on PRs, report only on failure |
-| `publish` (pipeline artifact) | `actions/upload-artifact` | HTML report on failure |
-| Predefined variables (`Build.Reason`, `System.PullRequest.targetBranchName`) | `github.*` context | PR base branch for commitlint |
+| `condition` | `if` | Commitlint only on PRs, reports only on failure |
+| `publish` (pipeline artifact) | `actions/upload-artifact` | Test reports on failure |
+| Predefined variables (`Build.Reason`, `System.PullRequest.*`) | `github.*` context | PR base branch and head commit for commitlint |
+| `##vso[task.setvariable]` (logging command) | `$GITHUB_OUTPUT` | Tells the upload step whether reports exist |
 
 ## Next things to learn here
 
-- **Caching** `~/.npm` with the `Cache@2` task, to speed up `npm ci`.
+- **Caching** npm downloads with the `Cache@2` task: set the variable `npm_config_cache: $(Pipeline.Workspace)/.npm`
+  and cache that path, to speed up `npm ci`.
 - **Stages** (build → test → deploy) and **environments** with approvals: the release pipeline pattern.
 - **Templates** (`template:`) to share steps between pipelines: how the v0.2 project template will work.
 - **Making Azure a required check** on `main` once it has been green for a while.

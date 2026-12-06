@@ -2,20 +2,17 @@
 # GitHub Actions stays the required check and the only one that publishes; this pipeline validates.
 # How to set it up and read it: docs/azure-pipelines.md.
 
-# `trigger` = which pushes start a run (GitHub: `on.push`). Only main, and not for docs-only changes.
+# `trigger` = which pushes start a run (GitHub: `on.push`). Only main. No path filters, like ci.yml: docs-only
+# changes still need markdownlint.
 trigger:
   branches:
     include: [main]
-  paths:
-    exclude: ['**/*.md', docs/**]
 
 # `pr` = which pull requests start a run (GitHub: `on.pull_request`). A new push to the PR cancels the
-# older run (`autoCancel`), which saves minutes.
+# older run (`autoCancel`, the default; shown for clarity), which saves minutes.
 pr:
   branches:
     include: [main]
-  paths:
-    exclude: ['**/*.md', docs/**]
   autoCancel: true
 
 # `pool` = the machine that runs the job (GitHub: `runs-on`). A Microsoft-hosted Ubuntu VM.
@@ -45,8 +42,9 @@ jobs:
         displayName: Install dependencies
 
       # `condition` = when a step runs (GitHub: `if`). `Build.Reason` says why the run started.
-      # `$(System.PullRequest.targetBranchName)` is a predefined variable: the PR's base branch.
-      - script: npx commitlint --from origin/$(System.PullRequest.targetBranchName) --to HEAD
+      # `$(...)` reads predefined variables: the PR's base branch, and the PR's head commit (Azure checks out a
+      # merge commit for PRs, so HEAD isn't the PR's last commit).
+      - script: npx commitlint --from origin/$(System.PullRequest.TargetBranch) --to $(System.PullRequest.SourceCommitId)
         displayName: Commit messages follow conventional commits
         condition: eq(variables['Build.Reason'], 'PullRequest')
 
@@ -81,13 +79,32 @@ jobs:
         condition: succeededOrFailed()
         inputs:
           testResultsFormat: JUnit
-          testResultsFiles: '**/test-results/junit.xml'
+          # Root unit specs and each example project; a missing file is only a warning.
+          testResultsFiles: |
+            test-results/junit.xml
+            examples/*/test-results/junit.xml
           searchFolder: $(Build.SourcesDirectory)
           mergeTestResults: true
           testRunTitle: qa-core-framework checks
 
       # Artifacts = files kept with the run (GitHub: `actions/upload-artifact`). Only on failure, to debug.
-      - publish: $(Build.SourcesDirectory)/playwright-report
-        artifact: playwright-report
-        displayName: Upload unit test report
+      # If the run failed before the tests (e.g. lint), there's no report: this step sets a variable that the
+      # next one checks (`##vso[...]` is how a script talks to Azure). The attempt number keeps names unique when
+      # a failed job is rerun.
+      - bash: |
+          mkdir -p $(Build.ArtifactStagingDirectory)/reports
+          for dir in playwright-report test-results examples/*/playwright-report examples/*/test-results; do
+            if [ -d "$dir" ]; then
+              mkdir -p "$(Build.ArtifactStagingDirectory)/reports/$dir"
+              cp -r "$dir/." "$(Build.ArtifactStagingDirectory)/reports/$dir"
+            fi
+          done
+          [ -n "$(ls -A $(Build.ArtifactStagingDirectory)/reports)" ] && echo "##vso[task.setvariable variable=hasReports]true"
+          true
+        displayName: Collect test reports
         condition: failed()
+
+      - publish: $(Build.ArtifactStagingDirectory)/reports
+        artifact: test-reports-$(System.JobAttempt)
+        displayName: Upload test reports
+        condition: and(failed(), eq(variables.hasReports, 'true'))

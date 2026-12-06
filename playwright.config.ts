@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 /** Unit specs for the framework's own packages. Examples have their own configs. */
 export default defineConfig({
   forbidOnly: !!process.env.CI,
-  // In CI, JUnit feeds Azure Pipelines' Tests tab (azure-pipelines.yml).
+  // In CI, JUnit feeds Azure Pipelines' Tests tab (azure-pipelines.yml); GitHub Actions just keeps it.
   reporter: process.env.CI
     ? [['list'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/junit.xml' }]]
     : 'list',
