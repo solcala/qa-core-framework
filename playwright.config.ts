@@ -3,7 +3,10 @@ import { defineConfig } from '@playwright/test';
 /** Unit specs for the framework's own packages. Examples have their own configs. */
 export default defineConfig({
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // In CI, JUnit feeds Azure Pipelines' Tests tab (azure-pipelines.yml).
+  reporter: process.env.CI
+    ? [['list'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/junit.xml' }]]
+    : 'list',
   // `fixtures/` holds placeholder files that the lint specs point at; they aren't tests.
   testIgnore: '**/fixtures/**',
   projects: [

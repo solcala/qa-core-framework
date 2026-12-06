@@ -1,0 +1,93 @@
+# Azure Pipelines: the same checks as .github/workflows/ci.yml, run on Azure DevOps.
+# GitHub Actions stays the required check and the only one that publishes; this pipeline validates.
+# How to set it up and read it: docs/azure-pipelines.md.
+
+# `trigger` = which pushes start a run (GitHub: `on.push`). Only main, and not for docs-only changes.
+trigger:
+  branches:
+    include: [main]
+  paths:
+    exclude: ['**/*.md', docs/**]
+
+# `pr` = which pull requests start a run (GitHub: `on.pull_request`). A new push to the PR cancels the
+# older run (`autoCancel`), which saves minutes.
+pr:
+  branches:
+    include: [main]
+  paths:
+    exclude: ['**/*.md', docs/**]
+  autoCancel: true
+
+# `pool` = the machine that runs the job (GitHub: `runs-on`). A Microsoft-hosted Ubuntu VM.
+pool:
+  vmImage: ubuntu-latest
+
+# `variables` = environment variables for every step (GitHub: `env`). Secrets would go in the pipeline's
+# settings in the portal, marked secret, never here.
+variables:
+  CI: true
+  HUSKY: 0 # CI runs the checks as steps, so skip installing git hooks.
+
+jobs:
+  - job: checks
+    displayName: Checks
+    timeoutInMinutes: 20
+    # `container` = run the steps inside this Docker image (GitHub: `container`). It has the browsers.
+    # Must match the exact @playwright/test version; `npm run check:playwright-image` enforces it.
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    steps:
+      # `checkout: self` = clone this repo. Full history (`fetchDepth: 0`) so commitlint can read the PR's commits.
+      - checkout: self
+        fetchDepth: 0
+
+      # `script` = a shell command (GitHub: `run`). `displayName` is the step's name in the run view.
+      - script: npm ci
+        displayName: Install dependencies
+
+      # `condition` = when a step runs (GitHub: `if`). `Build.Reason` says why the run started.
+      # `$(System.PullRequest.targetBranchName)` is a predefined variable: the PR's base branch.
+      - script: npx commitlint --from origin/$(System.PullRequest.targetBranchName) --to HEAD
+        displayName: Commit messages follow conventional commits
+        condition: eq(variables['Build.Reason'], 'PullRequest')
+
+      - script: npm run check:playwright-image
+        displayName: Playwright image matches @playwright/test
+
+      - script: npm run build
+        displayName: Build
+
+      - script: npm run typecheck
+        displayName: Typecheck
+
+      - script: npm run lint
+        displayName: Lint
+
+      - script: npm run format:check
+        displayName: Check formatting
+
+      - script: npm run lint:md
+        displayName: Lint markdown
+
+      - script: npm test
+        displayName: Unit tests
+
+      - script: npm run test:examples
+        displayName: Example tests
+
+      # `task` = a ready-made step from Microsoft (GitHub: `uses:` an action). This one reads the JUnit files and
+      # fills the run's Tests tab. `succeededOrFailed()` runs it even when tests failed, which is when it matters.
+      - task: PublishTestResults@2
+        displayName: Publish test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: JUnit
+          testResultsFiles: '**/test-results/junit.xml'
+          searchFolder: $(Build.SourcesDirectory)
+          mergeTestResults: true
+          testRunTitle: qa-core-framework checks
+
+      # Artifacts = files kept with the run (GitHub: `actions/upload-artifact`). Only on failure, to debug.
+      - publish: $(Build.SourcesDirectory)/playwright-report
+        artifact: playwright-report
+        displayName: Upload unit test report
+        condition: failed()
