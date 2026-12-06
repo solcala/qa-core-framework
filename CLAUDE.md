@@ -25,7 +25,7 @@ end-to-end tests. `examples/playground` is the main one: a local demo app plus o
 | `npm run format` / `npm run format:check` | Prettier: write / check only |
 | `npm test` | Unit specs of the packages (Playwright runner) |
 | `npm run test:examples` | Example projects' tests (the playground; packages don't define a `test` script) |
-| `npm run try -- <feature>` | Run one playground spec (e.g. `logging`) and open its HTML report |
+| `npm run try -- <feature>` | Run one playground spec (e.g. `logging`) and open its HTML report; add flags like `--headed`, `--trace on`, `--ui` |
 | `npm run changeset` | Describe a change to a published package |
 
 Run typecheck, lint, format:check, lint:md and `npm test` before every commit.
