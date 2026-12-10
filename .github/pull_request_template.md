@@ -15,7 +15,7 @@
 
 - [ ] `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run lint:md` pass
 - [ ] Unit specs added or updated for new helpers
-- [ ] Playground spec added or updated (`examples/playground/tests/`), once the playground lands
+- [ ] Playground usage spec added or updated (`examples/playground/tests/`) for new or changed exports
 - [ ] About 10 files / 400 changed lines or fewer (or the PR says why not)
 - [ ] `CATALOG.md` updated for new or changed exports
 - [ ] Changeset added (`npm run changeset`) if a published package changed
