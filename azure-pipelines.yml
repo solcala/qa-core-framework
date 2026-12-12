@@ -1,49 +1,40 @@
-# Azure Pipelines: the same checks as .github/workflows/ci.yml, run on Azure DevOps.
-# GitHub Actions stays the required check and the only one that publishes; this pipeline validates.
-# How to set it up and read it: docs/azure-pipelines.md.
+# The same checks as .github/workflows/ci.yml, on Azure Pipelines. GitHub Actions stays the required check and the
+# only one that publishes. Setup: docs/azure-pipelines.md.
 
-# `trigger` = which pushes start a run (GitHub: `on.push`). Only main. No path filters, like ci.yml: docs-only
-# changes still need markdownlint.
 trigger:
   branches:
     include: [main]
 
-# `pr` = which pull requests start a run (GitHub: `on.pull_request`). A new push to the PR cancels the
-# older run (`autoCancel`, the default; shown for clarity), which saves minutes.
+# A new push to a PR cancels the superseded run.
 pr:
   branches:
     include: [main]
   autoCancel: true
 
-# `pool` = the machine that runs the job (GitHub: `runs-on`). A Microsoft-hosted Ubuntu VM.
 pool:
   vmImage: ubuntu-latest
 
-# `variables` = environment variables for every step (GitHub: `env`). Secrets would go in the pipeline's
-# settings in the portal, marked secret, never here.
 variables:
   CI: true
-  HUSKY: 0 # CI runs the checks as steps, so skip installing git hooks.
+  # CI runs the same checks as explicit steps, so skip installing git hooks.
+  HUSKY: 0
 
 jobs:
   - job: checks
     displayName: Checks
     timeoutInMinutes: 20
-    # `container` = run the steps inside this Docker image (GitHub: `container`). It has the browsers.
     # Must match the exact @playwright/test version; `npm run check:playwright-image` enforces it.
     container: mcr.microsoft.com/playwright:v1.65.1-noble
     steps:
-      # `checkout: self` = clone this repo. Full history (`fetchDepth: 0`) so commitlint can read the PR's commits.
+      # Full history so commitlint can read the PR's commits.
       - checkout: self
         fetchDepth: 0
 
-      # `script` = a shell command (GitHub: `run`). `displayName` is the step's name in the run view.
       - script: npm ci
         displayName: Install dependencies
 
-      # `condition` = when a step runs (GitHub: `if`). `Build.Reason` says why the run started.
-      # `$(...)` reads predefined variables: the PR's base branch, and the PR's head commit (Azure checks out a
-      # merge commit for PRs, so HEAD isn't the PR's last commit).
+      # Hooks are skipped in CI (HUSKY=0), so check the PR's commit messages here. Azure checks out a merge commit
+      # for PRs, so the range ends at the PR's head commit, not HEAD.
       - script: npx commitlint --from origin/$(System.PullRequest.TargetBranch) --to $(System.PullRequest.SourceCommitId)
         displayName: Commit messages follow conventional commits
         condition: eq(variables['Build.Reason'], 'PullRequest')
@@ -72,14 +63,13 @@ jobs:
       - script: npm run test:examples
         displayName: Example tests
 
-      # `task` = a ready-made step from Microsoft (GitHub: `uses:` an action). This one reads the JUnit files and
-      # fills the run's Tests tab. `succeededOrFailed()` runs it even when tests failed, which is when it matters.
+      # Fills the run's Tests tab from the JUnit files; runs even when tests failed.
       - task: PublishTestResults@2
         displayName: Publish test results
         condition: succeededOrFailed()
         inputs:
           testResultsFormat: JUnit
-          # Root unit specs and each example project; a missing file is only a warning.
+          # A missing file is only a warning.
           testResultsFiles: |
             test-results/junit.xml
             examples/*/test-results/junit.xml
@@ -87,10 +77,8 @@ jobs:
           mergeTestResults: true
           testRunTitle: qa-core-framework checks
 
-      # Artifacts = files kept with the run (GitHub: `actions/upload-artifact`). Only on failure, to debug.
-      # If the run failed before the tests (e.g. lint), there's no report: this step sets a variable that the
-      # next one checks (`##vso[...]` is how a script talks to Azure). The attempt number keeps names unique when
-      # a failed job is rerun.
+      # On failure, keep the reports. A run that failed before the tests has none, so the upload is skipped.
+      # The attempt number keeps artifact names unique when a failed job is rerun.
       - bash: |
           mkdir -p $(Build.ArtifactStagingDirectory)/reports
           for dir in playwright-report test-results examples/*/playwright-report examples/*/test-results; do
