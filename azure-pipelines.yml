@@ -1,0 +1,98 @@
+# The same checks as .github/workflows/ci.yml, on Azure Pipelines. GitHub Actions stays the required check and the
+# only one that publishes. Setup: docs/azure-pipelines.md.
+
+trigger:
+  branches:
+    include: [main]
+
+# A new push to a PR cancels the superseded run.
+pr:
+  branches:
+    include: [main]
+  autoCancel: true
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  CI: true
+  # CI runs the same checks as explicit steps, so skip installing git hooks.
+  HUSKY: 0
+
+jobs:
+  - job: checks
+    displayName: Checks
+    timeoutInMinutes: 20
+    # Must match the exact @playwright/test version; `npm run check:playwright-image` enforces it.
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    steps:
+      # Full history so commitlint can read the PR's commits.
+      - checkout: self
+        fetchDepth: 0
+
+      - script: npm ci
+        displayName: Install dependencies
+
+      # Hooks are skipped in CI (HUSKY=0), so check the PR's commit messages here. Azure checks out a merge commit
+      # for PRs, so the range ends at the PR's head commit, not HEAD.
+      - script: npx commitlint --from origin/$(System.PullRequest.TargetBranch) --to $(System.PullRequest.SourceCommitId)
+        displayName: Commit messages follow conventional commits
+        condition: eq(variables['Build.Reason'], 'PullRequest')
+
+      - script: npm run check:playwright-image
+        displayName: Playwright image matches @playwright/test
+
+      - script: npm run build
+        displayName: Build
+
+      - script: npm run typecheck
+        displayName: Typecheck
+
+      - script: npm run lint
+        displayName: Lint
+
+      - script: npm run format:check
+        displayName: Check formatting
+
+      - script: npm run lint:md
+        displayName: Lint markdown
+
+      - script: npm test
+        displayName: Unit tests
+
+      - script: npm run test:examples
+        displayName: Example tests
+
+      # Fills the run's Tests tab from the JUnit files; runs even when tests failed.
+      - task: PublishTestResults@2
+        displayName: Publish test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: JUnit
+          # A missing file is only a warning.
+          testResultsFiles: |
+            test-results/junit.xml
+            examples/*/test-results/junit.xml
+          searchFolder: $(Build.SourcesDirectory)
+          mergeTestResults: true
+          testRunTitle: qa-core-framework checks
+
+      # On failure, keep the reports. A run that failed before the tests has none, so the upload is skipped.
+      # The attempt number keeps artifact names unique when a failed job is rerun.
+      - bash: |
+          mkdir -p $(Build.ArtifactStagingDirectory)/reports
+          for dir in playwright-report test-results examples/*/playwright-report examples/*/test-results; do
+            if [ -d "$dir" ]; then
+              mkdir -p "$(Build.ArtifactStagingDirectory)/reports/$dir"
+              cp -r "$dir/." "$(Build.ArtifactStagingDirectory)/reports/$dir"
+            fi
+          done
+          [ -n "$(ls -A $(Build.ArtifactStagingDirectory)/reports)" ] && echo "##vso[task.setvariable variable=hasReports]true"
+          true
+        displayName: Collect test reports
+        condition: failed()
+
+      - publish: $(Build.ArtifactStagingDirectory)/reports
+        artifact: test-reports-$(System.JobAttempt)
+        displayName: Upload test reports
+        condition: and(failed(), eq(variables.hasReports, 'true'))
