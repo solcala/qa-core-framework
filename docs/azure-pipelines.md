@@ -2,7 +2,8 @@
 
 The repo runs the same checks on two CI systems:
 
-- **GitHub Actions** (`.github/workflows/ci.yml`): the required check, and the only one that publishes packages.
+- **GitHub Actions** (`.github/workflows/ci.yml`): the required check. Package publishing will run there too, never
+  on Azure.
 - **Azure Pipelines** (`azure-pipelines.yml`): runs the same checks, so the framework is proven on both and projects
   can copy either setup.
 

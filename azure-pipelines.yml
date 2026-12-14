@@ -1,5 +1,5 @@
-# The same checks as .github/workflows/ci.yml, on Azure Pipelines. GitHub Actions stays the required check and the
-# only one that publishes. Setup: docs/azure-pipelines.md.
+# The same checks as .github/workflows/ci.yml, on Azure Pipelines. GitHub Actions stays the required check, and
+# publishing will run there, not here. Setup: docs/azure-pipelines.md.
 
 trigger:
   branches:
