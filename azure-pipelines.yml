@@ -77,6 +77,13 @@ jobs:
           mergeTestResults: true
           testRunTitle: qa-core-framework checks
 
+      # PublishTestResults@2 drops attachments, so add each failed test's screenshots and trace to its result.
+      - script: node scripts/attach-failure-evidence.mjs
+        displayName: Attach screenshots and traces to failed tests
+        condition: failed()
+        env:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
       # On failure, keep the reports. A run that failed before the tests has none, so the upload is skipped.
       # The attempt number keeps artifact names unique when a failed job is rerun.
       - bash: |
