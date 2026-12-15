@@ -32,6 +32,7 @@ business days); runs then fail with "No hosted parallelism has been purchased or
 - **Tests tab:** every test case with pass/fail, duration and the error, from the JUnit files the specs write in CI.
   It keeps history, so you can see when a test started failing.
 - **Artifacts:** `test-reports-<attempt>` with the HTML reports, traces and screenshots, kept only when a run fails.
-  Download it and open `playwright-report/index.html`.
-- **On GitHub:** the PR's checks list shows the Azure pipeline (usually "qa-core-framework CI" plus the job name)
-  next to GitHub Actions' "CI / checks".
+  Download it and open the report for the tests that failed: `playwright-report/index.html` for the unit specs,
+  `examples/<name>/playwright-report/index.html` for an example project (e.g. `examples/playground`).
+- **On GitHub:** the PR's checks list shows the Azure pipeline as `<organization>.<pipeline name>` (here
+  `solcala.qa-core-framework CI`) next to GitHub Actions' "CI / checks".
