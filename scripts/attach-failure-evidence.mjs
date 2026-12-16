@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, basename, join, resolve } from 'node:path';
 
+// Videos stay out (large); they are in the test-reports artifact.
 const KEEP = /(\.png|trace\.zip)$/;
 const api = `${process.env.SYSTEM_COLLECTIONURI}${encodeURIComponent(process.env.SYSTEM_TEAMPROJECT ?? '')}/_apis/test`;
 const token = process.env.SYSTEM_ACCESSTOKEN;
@@ -73,6 +74,7 @@ async function main() {
   const results = await call(`/Runs/${runId}/results?outcomes=Failed&$top=1000&api-version=7.1`);
   let uploaded = 0;
   for (const result of results.value) {
+    // Matches by title, then file. Once a project runs several browsers, match by Playwright project too.
     const matches = cases.filter((c) => c.name === result.testCaseTitle);
     const match =
       matches.length > 1 ? matches.find((c) => result.automatedTestName?.startsWith(c.classname)) : matches[0];
