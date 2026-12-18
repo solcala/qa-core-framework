@@ -30,7 +30,10 @@ business days); runs then fail with "No hosted parallelism has been purchased or
 
 - **Summary:** each step with its log. A red step shows the command's output.
 - **Tests tab:** every test case with pass/fail, duration and the error, from the JUnit files the specs write in CI.
-  It keeps history, so you can see when a test started failing.
+  It keeps history, so you can see when a test started failing. In the example projects, a failed test has its
+  screenshots and trace under **Attachments**, named by attempt (`retry1-trace.zip`; traces start at the first retry).
+- **Open a trace:** download `retry1-trace.zip` and run `npx playwright show-trace retry1-trace.zip`, or drop it on
+  [trace.playwright.dev](https://trace.playwright.dev), which opens it locally in the browser without uploading it.
 - **Artifacts:** `test-reports-<attempt>` with the HTML reports, traces and screenshots, kept only when a run fails.
   Download it and open the report for the tests that failed: `playwright-report/index.html` for the unit specs,
   `examples/<name>/playwright-report/index.html` for an example project (e.g. `examples/playground`).
