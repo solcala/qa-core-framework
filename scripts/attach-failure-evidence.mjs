@@ -2,7 +2,7 @@
 // PublishTestResults@2 ignores attachments, so this reads the `[[ATTACHMENT|path]]` lines Playwright's JUnit reporter
 // writes and uploads the files through the Azure DevOps REST API. Runs after PublishTestResults@2, only on failure.
 // It never fails the job: problems are logged as warnings.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, basename, join, resolve, sep } from 'node:path';
 
 // Videos stay out (large); they are in the test-reports artifact.
@@ -36,8 +36,9 @@ const decode = (text) =>
 /** Failed test cases in one JUnit file, with the absolute paths of the files worth attaching. */
 function failedCases(junitFile) {
   const xml = readFileSync(junitFile, 'utf8');
-  // Only files inside this test-results folder, whatever the JUnit file points at.
-  const root = resolve(dirname(junitFile)) + sep;
+  // Only files inside this test-results folder, whatever the JUnit file points at. Real paths, so a symlink
+  // inside the folder can't point outside it.
+  const root = realpathSync(dirname(junitFile)) + sep;
   const cases = [];
   for (const [, attrs, body] of xml.matchAll(/<testcase\b([^>]*)>([\s\S]*?)<\/testcase>/g)) {
     // Playwright writes <failure> for failed assertions and <error> for timeouts and thrown errors.
@@ -45,7 +46,7 @@ function failedCases(junitFile) {
     const attr = (name) => decode(new RegExp(`\\b${name}="([^"]*)"`).exec(attrs)?.[1] ?? '');
     const files = [...body.matchAll(/\[\[ATTACHMENT\|(.+?)\]\]/g)]
       .map(([, path]) => resolve(dirname(junitFile), path))
-      .filter((path) => path.startsWith(root) && KEEP.test(path) && existsSync(path));
+      .filter((path) => KEEP.test(path) && existsSync(path) && realpathSync(path).startsWith(root));
     cases.push({ name: attr('name'), classname: attr('classname'), files });
   }
   return cases;
