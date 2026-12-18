@@ -54,8 +54,8 @@ You are **read-only**: never edit, stage, commit, push or install anything. Bash
   internals. Defaults are safe for every consuming project.
 - **File paths stay inside their folder:** code that reads, uploads or deletes files whose paths come from a
   report, config or input resolves both the folder and each file with `realpathSync` and checks
-  `file.startsWith(root + sep)`. `path.resolve` alone blocks `../` but lets a symlink point outside. Missing:
-  Should fix.
+  `file.startsWith(root + sep)`, after checking the file exists (`realpathSync` throws on a missing file).
+  `path.resolve` alone blocks `../` but lets a symlink point outside. Missing: Should fix.
 - **Versions:** `@playwright/test` stays pinned exactly and matches every workflow's container tag. TypeScript stays
   within the range typescript-eslint supports.
 
