@@ -32,14 +32,14 @@ Run typecheck, lint, format:check, lint:md and `npm test` before every commit.
 
 ## Versions
 
-- One toolchain for every project: Playwright **1.65.1**, TypeScript **6.0.x** (typescript-eslint doesn't support
+- One toolchain for every project: Playwright **1.66.0**, TypeScript **6.0.x** (typescript-eslint doesn't support
   7 yet), ESLint 10, Node 24 (`.nvmrc`; 22.13+ supported), npm workspaces.
 - `@playwright/test` is pinned exactly. CI runs in `mcr.microsoft.com/playwright:v<same version>-noble`, and
   `npm run check:playwright-image` fails if the two differ. Update both together.
-- Dependabot groups the toolchain into one weekly PR. When it bumps `@playwright/test`, CI fails on
-  `check:playwright-image` until the container tag in `.github/workflows/*.yml` is updated in the same PR: that's
-  intended. Projects get the framework through one grouped PR per
-  release (`packages/standards/templates/dependabot.yml`).
+- Dependabot groups the toolchain into one weekly PR. When it bumps `@playwright/test`, `npm ci` fails until
+  `packages/core`'s exact peer pin is updated, then `check:playwright-image` until the container tags (in
+  `.github/workflows/*.yml` and `azure-pipelines.yml`) are: fix all three in the same PR. That's intended.
+  Projects get the framework through one grouped PR per release (`packages/standards/templates/dependabot.yml`).
 
 ## Writing tests (framework rules; projects inherit them)
 

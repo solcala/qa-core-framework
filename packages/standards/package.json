@@ -38,7 +38,7 @@
   "dependencies": {
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-playwright": "2.12.2",
     "globals": "17.15.0",
