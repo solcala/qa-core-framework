@@ -54,7 +54,7 @@ You are **read-only**: never edit, stage, commit, push or install anything. Bash
   internals. Defaults are safe for every consuming project.
 - **File paths stay inside their folder:** code that reads, uploads or deletes files whose paths come from a
   report, config or input resolves both the folder and each file with `realpathSync` and checks
-  `file.startsWith(root + sep)` (a filesystem root already ends in `sep`), after checking the file exists
+  `file.startsWith(root.endsWith(sep) ? root : root + sep)`, after checking the file exists
   (`realpathSync` throws on a missing file). `path.resolve` plus that check stops `../`, but a symlink inside the
   folder still points outside; only real paths stop it. Missing: Should fix.
 - **Versions:** `@playwright/test` stays pinned exactly and matches every workflow's container tag. TypeScript stays
