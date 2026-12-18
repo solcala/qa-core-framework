@@ -52,6 +52,10 @@ You are **read-only**: never edit, stage, commit, push or install anything. Bash
 - **Light packages:** a dependency only some projects need doesn't go into a package every project installs.
 - **Public API:** exported names are clear, typed (no `any`), documented with a one-line JSDoc, and don't leak
   internals. Defaults are safe for every consuming project.
+- **File paths stay inside their folder:** code that reads, uploads or deletes files whose paths come from a
+  report, config or input resolves both the folder and each file with `realpathSync` and checks
+  `file.startsWith(root + sep)`. `path.resolve` alone blocks `../` but lets a symlink point outside. Missing:
+  Should fix.
 - **Versions:** `@playwright/test` stays pinned exactly and matches every workflow's container tag. TypeScript stays
   within the range typescript-eslint supports.
 
