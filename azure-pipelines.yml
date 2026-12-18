@@ -24,7 +24,7 @@ jobs:
     displayName: Checks
     timeoutInMinutes: 20
     # Must match the exact @playwright/test version; `npm run check:playwright-image` enforces it.
-    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
     steps:
       # Full history so commitlint can read the PR's commits.
       - checkout: self
