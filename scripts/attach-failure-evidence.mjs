@@ -3,7 +3,7 @@
 // writes and uploads the files through the Azure DevOps REST API. Runs after PublishTestResults@2, only on failure.
 // It never fails the job: problems are logged as warnings.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, basename, join, resolve } from 'node:path';
+import { dirname, basename, join, resolve, sep } from 'node:path';
 
 // Videos stay out (large); they are in the test-reports artifact.
 const KEEP = /(\.png|trace\.zip)$/;
@@ -36,13 +36,16 @@ const decode = (text) =>
 /** Failed test cases in one JUnit file, with the absolute paths of the files worth attaching. */
 function failedCases(junitFile) {
   const xml = readFileSync(junitFile, 'utf8');
+  // Only files inside this test-results folder, whatever the JUnit file points at.
+  const root = resolve(dirname(junitFile)) + sep;
   const cases = [];
   for (const [, attrs, body] of xml.matchAll(/<testcase\b([^>]*)>([\s\S]*?)<\/testcase>/g)) {
-    if (!body.includes('<failure')) continue;
+    // Playwright writes <failure> for failed assertions and <error> for timeouts and thrown errors.
+    if (!body.includes('<failure') && !body.includes('<error')) continue;
     const attr = (name) => decode(new RegExp(`\\b${name}="([^"]*)"`).exec(attrs)?.[1] ?? '');
     const files = [...body.matchAll(/\[\[ATTACHMENT\|(.+?)\]\]/g)]
       .map(([, path]) => resolve(dirname(junitFile), path))
-      .filter((path) => KEEP.test(path) && existsSync(path));
+      .filter((path) => path.startsWith(root) && KEEP.test(path) && existsSync(path));
     cases.push({ name: attr('name'), classname: attr('classname'), files });
   }
   return cases;
@@ -71,7 +74,7 @@ async function main() {
   const runId = Math.max(...runs.value.map((run) => run.id));
   if (!Number.isFinite(runId)) return warn('No test run found for this build: nothing to attach to.');
 
-  const results = await call(`/Runs/${runId}/results?outcomes=Failed&$top=1000&api-version=7.1`);
+  const results = await call(`/Runs/${runId}/results?outcomes=Failed,Error&$top=1000&api-version=7.1`);
   let uploaded = 0;
   for (const result of results.value) {
     // Matches by title, then file. Once a project runs several browsers, match by Playwright project too.
@@ -83,15 +86,20 @@ async function main() {
       continue;
     }
     for (const file of match.files) {
-      await call(`/Runs/${runId}/Results/${result.id}/attachments?api-version=7.1-preview.1`, {
-        method: 'POST',
-        body: JSON.stringify({
-          stream: readFileSync(file).toString('base64'),
-          fileName: attachmentName(file),
-          attachmentType: 'GeneralAttachment',
-        }),
-      });
-      uploaded++;
+      // One failed upload shouldn't stop the rest.
+      try {
+        await call(`/Runs/${runId}/Results/${result.id}/attachments?api-version=7.1-preview.1`, {
+          method: 'POST',
+          body: JSON.stringify({
+            stream: readFileSync(file).toString('base64'),
+            fileName: attachmentName(file),
+            attachmentType: 'GeneralAttachment',
+          }),
+        });
+        uploaded++;
+      } catch (error) {
+        warn(`Could not attach ${attachmentName(file)} to "${result.testCaseTitle}": ${error.message}`);
+      }
     }
   }
   console.log(`Attached ${uploaded} file(s) to ${results.value.length} failed result(s) in test run ${runId}.`);
