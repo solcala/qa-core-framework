@@ -47,8 +47,9 @@ Try it: `npm run try -- env`, then again with `ADMIN_USER=sol npm run try -- env
 3. `.env`.
 4. The `.default()` in the shape.
 
-Returned values are trimmed. With the default `source`, file values are also copied into `process.env`, so the rest
-of the run sees them.
+Values read from the shell or the files are trimmed before they're checked (`.default()` values are used as
+written). With the default `source`, file values are also copied into `process.env`, so the rest of the run sees
+them.
 
 **Helpers** (each is a zod schema, so `.default()`, `.optional()` and other zod methods work):
 

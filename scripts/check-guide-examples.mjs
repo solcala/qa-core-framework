@@ -8,7 +8,8 @@ const repoRoot = join(import.meta.dirname, '..');
 const dir = join(repoRoot, 'docs');
 // Examples may only come from the playground; real paths, so `..` and symlinks can't point elsewhere.
 const playground = realpathSync(join(repoRoot, 'examples/playground')) + sep;
-const marker = /<!-- example: (\S+) -->\n+```\w*\n([\s\S]*?)\n```/g;
+// The closing fence must be a whole line (only spaces after the backticks), as in Markdown.
+const marker = /<!-- example: (\S+) -->\n+```\w*\n([\s\S]*?)\n```[ \t]*(?=\n|$)/g;
 const problems = [];
 let checked = 0;
 
@@ -34,9 +35,13 @@ for (const guide of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
       .replaceAll('\r\n', '\n')
       .split('\n')
       .map((line) => line.trim());
+    const lines = code
+      .split('\n')
+      .map((codeLine) => codeLine.trim())
+      .filter((line) => line !== '' && line !== '// …');
+    if (lines.length === 0) problems.push(`${path}: example from ${source} has no code to check`);
     let from = 0;
-    for (const line of code.split('\n').map((codeLine) => codeLine.trim())) {
-      if (line === '' || line === '// …') continue;
+    for (const line of lines) {
       const found = sourceLines.indexOf(line, from);
       if (found === -1) {
         problems.push(`${path}: example from ${source} has a line that isn't there (or is out of order):\n    ${line}`);
