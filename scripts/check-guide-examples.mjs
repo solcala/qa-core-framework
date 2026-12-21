@@ -1,28 +1,37 @@
 // Fails when a guide's code example no longer matches the playground file it was taken from, so every documented
 // example is one that runs in CI. In docs/*.md, a fenced block right after `<!-- example: <path> -->` must be an
 // excerpt of that file: each line appears there, in the same order (indentation ignored). A `// …` line skips code.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { join, sep } from 'node:path';
 
-const dir = 'docs';
+const repoRoot = join(import.meta.dirname, '..');
+const dir = join(repoRoot, 'docs');
+// Examples may only come from the playground; real paths, so `..` and symlinks can't point elsewhere.
+const playground = realpathSync(join(repoRoot, 'examples/playground')) + sep;
 const marker = /<!-- example: (\S+) -->\n+```\w*\n([\s\S]*?)\n```/g;
 const problems = [];
 let checked = 0;
 
 for (const guide of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
-  const path = join(dir, guide);
-  const text = readFileSync(path, 'utf8');
+  const path = join('docs', guide);
+  const text = readFileSync(join(dir, guide), 'utf8').replaceAll('\r\n', '\n');
   const markers = text.match(/<!-- example: /g)?.length ?? 0;
   const examples = [...text.matchAll(marker)];
   if (examples.length !== markers) problems.push(`${path}: an example marker isn't followed by a code block`);
 
   for (const [, source, code = ''] of examples) {
     checked += 1;
-    if (!existsSync(source)) {
+    const file = join(repoRoot, source);
+    if (!existsSync(file)) {
       problems.push(`${path}: ${source} doesn't exist`);
       continue;
     }
-    const sourceLines = readFileSync(source, 'utf8')
+    if (!realpathSync(file).startsWith(playground)) {
+      problems.push(`${path}: ${source} is outside examples/playground`);
+      continue;
+    }
+    const sourceLines = readFileSync(file, 'utf8')
+      .replaceAll('\r\n', '\n')
       .split('\n')
       .map((line) => line.trim());
     let from = 0;
