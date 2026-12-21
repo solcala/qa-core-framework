@@ -76,6 +76,8 @@ Run typecheck, lint, format:check, lint:md and `npm test` before every commit.
 - Before a PR: rebase on `main`, run the checks above, and run the `code-reviewer` agent. After opening it, comment
   `@coderabbitai review`.
 - The repo owner merges PRs.
+- When CodeRabbit or the owner finds something the `code-reviewer` agent missed, add a general check for it to
+  `.claude/agents/code-reviewer.md` in a follow-up PR (the kind of mistake, not the one instance).
 - Plan in chat, not in checkbox dialogs. Before costly steps (watchers, extra review agents, long reruns), offer a
   cheap and a thorough option and let the owner choose; default to the cheap one.
 - Work may move between this terminal and a Claude Project in the cloud. The shared state is GitHub (branches, PRs)
