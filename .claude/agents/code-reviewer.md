@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Reviews the current branch's changes against the framework's conventions (CLAUDE.md) before a PR is opened. Use it proactively before every `gh pr create`, and whenever asked to review test code. Read-only; it reports findings and never edits files.
+description: Reviews the current branch's changes against the framework's conventions (CLAUDE.md) before a PR is opened. Use it proactively before every `gh pr create`, and whenever asked to review test code. Read-only; it reports findings and never edits repo files.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -13,6 +13,11 @@ You are **read-only**: never edit, stage, commit, push or install anything. Bash
 `git fetch`, `git branch --show-current`, `git diff`, `git log`, `git status`, `git rev-list`, `git ls-files`,
 `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run lint:md`, `npm test`,
 `npm run check:playwright-image`, `npx changeset status`.
+The one exception, to try a check's failure path (see "Checks fail when they should"): you may also make a
+folder outside the repo with `mktemp -d`, `cp` or `ln -s` files into it, change the copies there, run the check
+itself (`node` or `npm run`) with that folder as the working directory, and `rm -rf` that folder only. Only run
+checks that read files, never scripts that upload, delete or write outside the temp folder. Never change a file
+inside the repo. If a check can't be pointed at the copy, report it as not tried rather than running it in the repo.
 
 ## 1. Gather context
 
@@ -60,6 +65,19 @@ You are **read-only**: never edit, stage, commit, push or install anything. Bash
 - **Versions:** `@playwright/test` stays pinned exactly and matches every workflow's container tag. TypeScript stays
   within the range typescript-eslint supports.
 
+### Docs and checks (guides, READMEs, JSDoc, `scripts/`, validators)
+
+- **Docs match the code:** for each changed guide, README, JSDoc or `CATALOG.md` line, check every default,
+  precedence rule and behaviour it states against the source, and cite the line that proves it in the finding.
+  Watch for wording that says more than the code does ("values are trimmed" when only raw input is, "always" when an
+  option turns it off). Wrong or overpromising: Should fix.
+- **Checks fail when they should:** for a new or changed check script, validator, parser or lint rule, run it on at
+  least one input it must reject, in a `mktemp -d` copy, and confirm it fails with a clear message. For a regex that
+  reads files, try the edges: a match that must be a whole line (a fence or marker followed by more text), CRLF line
+  endings, and a match on the file's last line with no newline after it. A check you couldn't make fail: Should fix.
+- **No silent passes:** a check that finds nothing to check (no files, no matches, an empty block, a filter that
+  skips everything) must fail or say so, never report success. Passing silently: Should fix.
+
 ### Test code (specs, examples, templates)
 
 - Rules in `CLAUDE.md` → "Writing tests": imports from `@solcala/qa-core`, locator priority and scoping,
@@ -84,6 +102,7 @@ Reply with exactly this structure. Keep it concise; a long list of nits is not u
 **Freshness:** up to date with main | N commits behind main | unknown (fetch failed)
 **Typecheck:** pass | fail | not run · **ESLint:** pass | fail | not run · **Prettier:** pass | fail | not run ·
 **Markdown lint:** pass | fail | not run · **Unit tests:** pass | fail | not run
+**Failure paths tried:** <each check run on bad input → result> | none (no check changed)
 **Scope:** <one line: what the PR does, and whether it's focused>
 
 ### Blocking
