@@ -32,7 +32,7 @@ Run typecheck, lint, format:check, lint:md and `npm test` before every commit.
 
 ## Versions
 
-- One toolchain for every project: Playwright **1.66.0**, TypeScript **6.0.x** (typescript-eslint doesn't support
+- One toolchain for every project: Playwright **1.66.1**, TypeScript **6.0.x** (typescript-eslint doesn't support
   7 yet), ESLint 10, Node 24 (`.nvmrc`; 22.13+ supported), npm workspaces.
 - `@playwright/test` is pinned exactly. CI runs in `mcr.microsoft.com/playwright:v<same version>-noble`, and
   `npm run check:playwright-image` fails if the two differ. Update both together.
